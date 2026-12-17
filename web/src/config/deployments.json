@@ -1,0 +1,744 @@
+{
+  "31337": {
+    "network": "hardhat",
+    "chainId": 31337,
+    "treasury": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "deepFactory": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "deepXVaultFactory": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+    "anchors": {
+      "NVDA": {
+        "address": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+        "symbol": "NVDA",
+        "name": "NVIDIA",
+        "priceUsd": 135,
+        "isNew": false
+      },
+      "AAPL": {
+        "address": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
+        "symbol": "AAPL",
+        "name": "Apple",
+        "priceUsd": 228,
+        "isNew": false
+      },
+      "TSLA": {
+        "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+        "symbol": "TSLA",
+        "name": "Tesla",
+        "priceUsd": 342,
+        "isNew": false
+      },
+      "MSFT": {
+        "address": "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6",
+        "symbol": "MSFT",
+        "name": "Microsoft",
+        "priceUsd": 418,
+        "isNew": false
+      },
+      "COIN": {
+        "address": "0x610178dA211FEF7D417bC0e6FeD39F05609AD788",
+        "symbol": "COIN",
+        "name": "Coinbase",
+        "priceUsd": 264,
+        "isNew": false
+      },
+      "GOOGL": {
+        "address": "0xA51c1fc2f0D1a1b8494Ed1FE312d7C3a78Ed91C0",
+        "symbol": "GOOGL",
+        "name": "Alphabet",
+        "priceUsd": 176,
+        "isNew": false
+      },
+      "PLTR": {
+        "address": "0x9A676e781A523b5d0C0e43731313A708CB607508",
+        "symbol": "PLTR",
+        "name": "Palantir",
+        "priceUsd": 74,
+        "isNew": false
+      },
+      "SPCX": {
+        "address": "0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1",
+        "symbol": "SPCX",
+        "name": "SpaceX",
+        "priceUsd": 185,
+        "isNew": false
+      },
+      "MSTR": {
+        "address": "0x68B1D87F95878fE05B998F19b66F4baba5De1aed",
+        "symbol": "MSTR",
+        "name": "Strategy",
+        "priceUsd": 380,
+        "isNew": false
+      },
+      "HIMS": {
+        "address": "0xc6e7DF5E7b4f2A278906862b61205850344D4e7d",
+        "symbol": "HIMS",
+        "name": "Hims & Hers",
+        "priceUsd": 32,
+        "isNew": false
+      },
+      "AMC": {
+        "address": "0x4ed7c70F96B99c776995fB64377f0d4aB3B0e1C1",
+        "symbol": "AMC",
+        "name": "AMC Entertainment",
+        "priceUsd": 5,
+        "isNew": false
+      },
+      "MNST": {
+        "address": "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f",
+        "symbol": "MNST",
+        "name": "Monster Beverage",
+        "priceUsd": 54,
+        "isNew": true
+      },
+      "CMG": {
+        "address": "0x7a2088a1bFc9d81c55368AE168C2C02570cB814F",
+        "symbol": "CMG",
+        "name": "Chipotle",
+        "priceUsd": 61,
+        "isNew": true
+      },
+      "SBUX": {
+        "address": "0xc5a5C42992dECbae36851359345FE25997F5C42d",
+        "symbol": "SBUX",
+        "name": "Starbucks",
+        "priceUsd": 98,
+        "isNew": true
+      },
+      "DPZ": {
+        "address": "0xE6E340D132b5f46d1e472DebcD681B2aBc16e57E",
+        "symbol": "DPZ",
+        "name": "Domino's",
+        "priceUsd": 445,
+        "isNew": true
+      },
+      "PEP": {
+        "address": "0x84eA74d481Ee0A5332c457a4d796187F6Ba67fEB",
+        "symbol": "PEP",
+        "name": "PepsiCo",
+        "priceUsd": 162,
+        "isNew": true
+      },
+      "KO": {
+        "address": "0xa82fF9aFd8f496c3d6ac40E2a0F282E47488CFc9",
+        "symbol": "KO",
+        "name": "Coca-Cola",
+        "priceUsd": 64,
+        "isNew": true
+      },
+      "DASH": {
+        "address": "0x851356ae760d987E095750cCeb3bC6014560891C",
+        "symbol": "DASH",
+        "name": "DoorDash",
+        "priceUsd": 172,
+        "isNew": true
+      }
+    },
+    "seededTokens": [
+      {
+        "symbol": "AI",
+        "token": "0xa16E02E87b7454126E5E10d957A927A7F5B5d2be",
+        "pool": "0xB7A5bd0345EF1Cc5E66bf61BdeC17D2461fBd968",
+        "anchor": "NVDA"
+      },
+      {
+        "symbol": "DEEP",
+        "token": "0xeEBe00Ac0756308ac4AaBfD76c05c4F3088B8883",
+        "pool": "0x10C6E9530F1C1AF873a391030a1D9E8ed0630D26",
+        "anchor": "COIN"
+      },
+      {
+        "symbol": "STRATEGY",
+        "token": "0x603E1BD79259EbcbAaeD0c83eeC09cA0B89a5bcC",
+        "pool": "0x86337dDaF2661A069D0DcB5D160585acC2d15E9a",
+        "anchor": "MSTR"
+      },
+      {
+        "symbol": "ASTEROID",
+        "token": "0x9CfA6D15c80Eb753C815079F2b32ddEFd562C3e4",
+        "pool": "0x427f7c59ED72bCf26DfFc634FEF3034e00922DD8",
+        "anchor": "SPCX"
+      },
+      {
+        "symbol": "MONITOR",
+        "token": "0x275039fc0fd2eeFac30835af6aeFf24e8c52bA6B",
+        "pool": "0x07e7876A32feEc2cE734aae93d9aB7623EaEF4a3",
+        "anchor": "PLTR"
+      },
+      {
+        "symbol": "ICOIN",
+        "token": "0xBfd66D9636253f11aE43f3428e8df73b5aD6950f",
+        "pool": "0x4441cd5CeDDcdC29bA2C737d124Eb989cE3d373f",
+        "anchor": "AAPL"
+      },
+      {
+        "symbol": "LATTE",
+        "token": "0x7e134579b2f4a90136e3B5D905C753C8fD72D1Cc",
+        "pool": "0x8eAeE502828c6C6f3e83Df32660a68fCe513Ce8a",
+        "anchor": "SBUX"
+      },
+      {
+        "symbol": "ENERGY",
+        "token": "0x392ec8958dC3cd14c4F4e5585c54297d24D1a877",
+        "pool": "0xA0973567D4C0F9b04CbE2c0e95CeDb4465F4e4d1",
+        "anchor": "MNST"
+      }
+    ],
+    "seededVaults": [
+      {
+        "symbol": "AINX",
+        "vault": "0xCafac3dD18aC6c6e92c921884f9E4176737C052c",
+        "anchor": "NVDA",
+        "leverage": 2
+      },
+      {
+        "symbol": "NVDAx3L",
+        "vault": "0x9f1ac54BEF0DD2f6f3462EA0fa94fC62300d3a8e",
+        "anchor": "NVDA",
+        "leverage": 3
+      },
+      {
+        "symbol": "TSLAx3L",
+        "vault": "0xbf9fBFf01664500A33080Da5d437028b07DFcC55",
+        "anchor": "TSLA",
+        "leverage": 3
+      },
+      {
+        "symbol": "AAPLx5L",
+        "vault": "0x93b6BDa6a0813D808d75aA42e900664Ceb868bcF",
+        "anchor": "AAPL",
+        "leverage": 5
+      },
+      {
+        "symbol": "MSTRx3L",
+        "vault": "0xA22D78bc37cE77FeE1c44F0C2C0d2524318570c3",
+        "anchor": "MSTR",
+        "leverage": 3
+      },
+      {
+        "symbol": "COINx3L",
+        "vault": "0x0ed2E86FcE2e5A7965f59708c01f88a722BC7f07",
+        "anchor": "COIN",
+        "leverage": 3
+      }
+    ],
+    "deployedAt": "2026-12-17T03:38:19.706Z"
+  },
+  "57073": {
+    "network": "inkMainnet",
+    "chainId": 57073,
+    "treasury": "0xe4B16f03F5bBEBBffE1a56aB4F38dFc3eCe3370a",
+    "deepFactory": "0x7c504193ce1aC4Ae4C54187CB7ce526c135c88bc",
+    "deepXVaultFactory": "0x0F1D4C1C5920F957E4e3927568A74F7BCDEB3208",
+    "anchors": {
+      "NVDA": {
+        "address": "0xc845b2894dBddd03858fd2D643B4eF725fE0849d",
+        "symbol": "NVDA",
+        "xSymbol": "NVDAx",
+        "name": "NVIDIA xStock",
+        "priceUsd": 135,
+        "isNew": false
+      },
+      "AAPL": {
+        "address": "0x9d275685dC284C8eB1C79f6ABA7a63Dc75ec890a",
+        "symbol": "AAPL",
+        "xSymbol": "AAPLx",
+        "name": "Apple xStock",
+        "priceUsd": 228,
+        "isNew": false
+      },
+      "TSLA": {
+        "address": "0x8aD3c73F833d3F9A523aB01476625F269aEB7Cf0",
+        "symbol": "TSLA",
+        "xSymbol": "TSLAx",
+        "name": "Tesla xStock",
+        "priceUsd": 342,
+        "isNew": false
+      },
+      "MSFT": {
+        "address": "0x5621737f42dAE558b81269FcB9E9E70c19Aa6b35",
+        "symbol": "MSFT",
+        "xSymbol": "MSFTx",
+        "name": "Microsoft xStock",
+        "priceUsd": 418,
+        "isNew": false
+      },
+      "COIN": {
+        "address": "0x364f210f430eC2448Fc68A49203040F6124096F0",
+        "symbol": "COIN",
+        "xSymbol": "COINx",
+        "name": "Coinbase xStock",
+        "priceUsd": 264,
+        "isNew": false
+      },
+      "GOOGL": {
+        "address": "0xe92f673Ca36C5E2Efd2DE7628f815f84807e803F",
+        "symbol": "GOOGL",
+        "xSymbol": "GOOGLx",
+        "name": "Alphabet xStock",
+        "priceUsd": 176,
+        "isNew": false
+      },
+      "PLTR": {
+        "address": "0x6d482CeC5f9dd1f05CCee9Fd3ff79B246170F8e2",
+        "symbol": "PLTR",
+        "xSymbol": "PLTRx",
+        "name": "Palantir xStock",
+        "priceUsd": 74,
+        "isNew": false
+      },
+      "SPCX": {
+        "address": "0x68fa48B1C2FE52b3D776E1953e0E782b5044Ce28",
+        "symbol": "SPCX",
+        "xSymbol": "SPCXx",
+        "name": "SpaceX xStock",
+        "priceUsd": 185,
+        "isNew": false
+      },
+      "MSTR": {
+        "address": "0xAE2f842EF90C0d5213259Ab82639D5BBF649b08E",
+        "symbol": "MSTR",
+        "xSymbol": "MSTRx",
+        "name": "MicroStrategy xStock",
+        "priceUsd": 380,
+        "isNew": false
+      },
+      "HIMS": {
+        "address": "0x55600dfB3943a2db1A49b250e1E9114E4AD2174f",
+        "symbol": "HIMS",
+        "xSymbol": "HIMSx",
+        "name": "Hims & Hers xStock",
+        "priceUsd": 32,
+        "isNew": false
+      },
+      "AMC": {
+        "address": "0xec3288372Ddec8C1E4D8Dd42753D8B3882343d85",
+        "symbol": "AMC",
+        "xSymbol": "AMCx",
+        "name": "AMC Entertainment xStock",
+        "priceUsd": 5,
+        "isNew": false
+      },
+      "MNST": {
+        "address": "0x8499b26BBfC8c3830a37b92E47DF2d7cBc0154e9",
+        "symbol": "MNST",
+        "xSymbol": "MNSTx",
+        "name": "Monster xStock",
+        "priceUsd": 54,
+        "isNew": true
+      },
+      "CMG": {
+        "address": "0xDad1865dD327fD305DF6ec6aCCEDE2B5fAAEC9cA",
+        "symbol": "CMG",
+        "xSymbol": "CMGx",
+        "name": "Chipotle xStock",
+        "priceUsd": 61,
+        "isNew": true
+      },
+      "SBUX": {
+        "address": "0x5667C2D45ACb2933CE129B53615aAF17C69f262c",
+        "symbol": "SBUX",
+        "xSymbol": "SBUXx",
+        "name": "Starbucks xStock",
+        "priceUsd": 98,
+        "isNew": true
+      },
+      "DPZ": {
+        "address": "0x14E7901b89158E80a953cfeF3CeBE065f9CB8eef",
+        "symbol": "DPZ",
+        "xSymbol": "DPZx",
+        "name": "Domino's Pizza xStock",
+        "priceUsd": 445,
+        "isNew": true
+      },
+      "PEP": {
+        "address": "0x36c424a6EC0e264b1616102Ad63eD2aD7857413e",
+        "symbol": "PEP",
+        "xSymbol": "PEPx",
+        "name": "PepsiCo xStock",
+        "priceUsd": 162,
+        "isNew": true
+      },
+      "KO": {
+        "address": "0xdCC1a2699441079dA889B1F49e12B69cC791129b",
+        "symbol": "KO",
+        "xSymbol": "KOx",
+        "name": "Coca-Cola xStock",
+        "priceUsd": 64,
+        "isNew": true
+      },
+      "DASH": {
+        "address": "0xF38665a4a42A1E7eEB36A5f26D1757B788E64A4F",
+        "symbol": "DASH",
+        "xSymbol": "DASHx",
+        "name": "DoorDash xStock",
+        "priceUsd": 172,
+        "isNew": true
+      },
+      "USDC": {
+        "address": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "symbol": "USDC",
+        "xSymbol": "USDC",
+        "name": "USD Coin",
+        "decimals": 6,
+        "priceUsd": 1,
+        "isNew": false,
+        "category": "crypto"
+      },
+      "ETH": {
+        "address": "0x4200000000000000000000000000000000000006",
+        "symbol": "ETH",
+        "xSymbol": "ETH",
+        "name": "Ethereum (Native ETH)",
+        "decimals": 18,
+        "priceUsd": 2500,
+        "isNew": false,
+        "category": "crypto"
+      },
+      "ANT": {
+        "address": "0x909369940f22dC1c143aC78753A33f41597138B1",
+        "symbol": "ANT",
+        "xSymbol": "ANTx",
+        "name": "Anthropic xStock",
+        "decimals": 18,
+        "priceUsd": 134,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/antx.png"
+      },
+      "SNDK": {
+        "address": "0xb63EFBc28860c8097e341DE1fCF59456161E9D98",
+        "symbol": "SNDK",
+        "xSymbol": "SNDKx",
+        "name": "Sandisk xStock",
+        "decimals": 18,
+        "priceUsd": 94,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/sndkx.png"
+      },
+      "SPY": {
+        "address": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "symbol": "SPY",
+        "xSymbol": "wSPYx",
+        "name": "S&P 500 ETF xStock",
+        "decimals": 18,
+        "priceUsd": 706,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/wspyx.png"
+      },
+      "QQQ": {
+        "address": "0x4C1AE29c159838fC1b224636E28E086EB69101f7",
+        "symbol": "QQQ",
+        "xSymbol": "wQQQx",
+        "name": "Nasdaq-100 ETF xStock",
+        "decimals": 18,
+        "priceUsd": 647,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/wqqqx.png"
+      },
+      "AMZN": {
+        "address": "0x3557Ba345B01EFa20A1bdDC61F573BFD87195081",
+        "symbol": "AMZN",
+        "xSymbol": "AMZNx",
+        "name": "Amazon xStock",
+        "decimals": 18,
+        "priceUsd": 215,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/amzn.svg"
+      },
+      "CRCL": {
+        "address": "0xfEbDEd1B0986a8ee107f5AB1a1c5a813491DeCEB",
+        "symbol": "CRCL",
+        "xSymbol": "CRCLx",
+        "name": "Circle xStock",
+        "decimals": 18,
+        "priceUsd": 95,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/crcl.png"
+      },
+      "NFLX": {
+        "address": "0xA6a65AC27E76cD53cB790473E4345c46e5eBf961",
+        "symbol": "NFLX",
+        "xSymbol": "NFLXx",
+        "name": "Netflix xStock",
+        "decimals": 18,
+        "priceUsd": 980,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/nflx.svg"
+      },
+      "AMD": {
+        "address": "0x3522513E5F146a2006e2901b05f16B2821485E19",
+        "symbol": "AMD",
+        "xSymbol": "AMDx",
+        "name": "AMD xStock",
+        "decimals": 18,
+        "priceUsd": 118,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/amd.svg"
+      },
+      "PYPL": {
+        "address": "0xf706585e7e8900bE0267bEE3B9A2F70835EC6628",
+        "symbol": "PYPL",
+        "xSymbol": "PYPLx",
+        "name": "PayPal xStock",
+        "decimals": 18,
+        "priceUsd": 55,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/pyplx.png"
+      },
+      "MRNA": {
+        "address": "0xeFD30445A4ec1f4b3E0a6f4d9bDbd215F805047F",
+        "symbol": "MRNA",
+        "xSymbol": "MRNAx",
+        "name": "Moderna xStock",
+        "decimals": 18,
+        "priceUsd": 220,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/mrnax.webp"
+      },
+      "OKLO": {
+        "address": "0x4b0eE7C047D43cA403239f28f42115bEdB7c0076",
+        "symbol": "OKLO",
+        "xSymbol": "OKLOx",
+        "name": "Oklo xStock",
+        "decimals": 18,
+        "priceUsd": 18,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/oklox.png"
+      },
+      "XLE": {
+        "address": "0x6F75AC3b1b6Fbe8Bb5F948e25aF03620f26Ae838",
+        "symbol": "XLE",
+        "xSymbol": "XLEx",
+        "name": "Energy SPDR xStock",
+        "decimals": 18,
+        "priceUsd": 57,
+        "isNew": false,
+        "category": "stock",
+        "logo": "/logos/xlex.png"
+      },
+      "USDT0": {
+        "address": "0x0200C29006150606B650577BBE7B6248F58470c1",
+        "symbol": "USDT0",
+        "xSymbol": "USDT0",
+        "name": "Tether USD0",
+        "decimals": 6,
+        "priceUsd": 1,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/usdt0.svg"
+      },
+      "KBTC": {
+        "address": "0x73E0C0d45E048D25Fc26Fa3159b0aA04BfA4Db98",
+        "symbol": "KBTC",
+        "xSymbol": "kBTC",
+        "name": "Kraken Wrapped BTC",
+        "decimals": 8,
+        "priceUsd": 45018,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/kbtc.png"
+      },
+      "WEETH": {
+        "address": "0xA3D68b74bF0528fdD07263c60d6488749044914b",
+        "symbol": "WEETH",
+        "xSymbol": "weETH",
+        "name": "Wrapped eETH",
+        "decimals": 18,
+        "priceUsd": 1554,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/weeth.png"
+      },
+      "EZETH": {
+        "address": "0x2416092f143378750bb29b79eD961ab195CcEea5",
+        "symbol": "EZETH",
+        "xSymbol": "ezETH",
+        "name": "Renzo Restaked ETH",
+        "decimals": 18,
+        "priceUsd": 1501,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/ezeth.png"
+      },
+      "RSETH": {
+        "address": "0xc3eACf0612346366Db554C991D7858716db09f58",
+        "symbol": "RSETH",
+        "xSymbol": "rsETH",
+        "name": "Kelp Restaked ETH",
+        "decimals": 18,
+        "priceUsd": 1516,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/rseth.png"
+      },
+      "LINK": {
+        "address": "0x71052BAe71C25C78E37fD12E5ff1101A71d9018F",
+        "symbol": "LINK",
+        "xSymbol": "LINK",
+        "name": "Chainlink",
+        "decimals": 18,
+        "priceUsd": 7.33,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/link.png"
+      },
+      "XAUT0": {
+        "address": "0xF50258D3c1dd88946C567920B986A12e65b50dAc",
+        "symbol": "XAUT0",
+        "xSymbol": "XAUt0",
+        "name": "Tether Gold",
+        "decimals": 6,
+        "priceUsd": 3659,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/xaut0.png"
+      },
+      "RLUSD": {
+        "address": "0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258",
+        "symbol": "RLUSD",
+        "xSymbol": "RLUSD",
+        "name": "Ripple USD",
+        "decimals": 18,
+        "priceUsd": 1,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/rlusd.png"
+      },
+      "USDG": {
+        "address": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "symbol": "USDG",
+        "xSymbol": "USDG",
+        "name": "Global Dollar",
+        "decimals": 6,
+        "priceUsd": 1,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/usdg.png"
+      },
+      "PYUSD": {
+        "address": "0x142cdc44890978B506e745bB3Bd11607B7f7faEf",
+        "symbol": "PYUSD",
+        "xSymbol": "PYUSD",
+        "name": "PayPal USD",
+        "decimals": 6,
+        "priceUsd": 1,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/pyusd.png"
+      },
+      "GHO": {
+        "address": "0xfc421aD3C883Bf9E7C4f42dE845C4e4405799e73",
+        "symbol": "GHO",
+        "xSymbol": "GHO",
+        "name": "Aave GHO",
+        "decimals": 18,
+        "priceUsd": 1,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/gho.png"
+      },
+      "EURC": {
+        "address": "0x7956dB5b0e49d12CF9f1216BBb8f60e2D719A63f",
+        "symbol": "EURC",
+        "xSymbol": "EURC",
+        "name": "Circle Euro",
+        "decimals": 6,
+        "priceUsd": 1.07,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/eurc.png"
+      },
+      "SOLVBTC": {
+        "address": "0xaE4EFbc7736f963982aACb17EFA37fCBAb924cB3",
+        "symbol": "SOLVBTC",
+        "xSymbol": "SolvBTC",
+        "name": "Solv Protocol BTC",
+        "decimals": 18,
+        "priceUsd": 44998,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/solvbtc.png"
+      },
+      "WFRAX": {
+        "address": "0x64445f0aecC51E94aD52d8AC56b7190e764E561a",
+        "symbol": "WFRAX",
+        "xSymbol": "wFRAX",
+        "name": "Wrapped FRAX",
+        "decimals": 18,
+        "priceUsd": 0.29,
+        "isNew": false,
+        "category": "crypto",
+        "logo": "/logos/wfrax.png"
+      },
+      "QUOTRON": {
+        "address": "0xfe858a0Dd13DB45Cc11E89902B44e139865e2012",
+        "symbol": "QUOTRON",
+        "xSymbol": "QUOTRON",
+        "name": "QUOTRONS",
+        "decimals": 18,
+        "priceUsd": 2500,
+        "isNew": true,
+        "category": "crypto",
+        "logo": "/logos/quotron.png"
+      }
+    },
+    "seededTokens": [],
+    "seededVaults": [
+      {
+        "symbol": "AINX",
+        "vault": "0x03196171606C5BD7e77C266f985AdE8a47C47145",
+        "anchor": "NVDA",
+        "leverage": 2
+      },
+      {
+        "symbol": "NVDAx3L",
+        "vault": "0x3b4894f59973e9855F93ae03FC46bC2eB59c8DbF",
+        "anchor": "NVDA",
+        "leverage": 3
+      },
+      {
+        "symbol": "TSLAx3L",
+        "vault": "0xA86163d52FA7471eAE0295DD424011503f1061FE",
+        "anchor": "TSLA",
+        "leverage": 3
+      },
+      {
+        "symbol": "AAPLx5L",
+        "vault": "0xBcB38E842d6d82566D4a074FD2Ec56818Ee406E7",
+        "anchor": "AAPL",
+        "leverage": 5
+      },
+      {
+        "symbol": "MSTRx3L",
+        "vault": "0xDd9e116b62ed773dbC6d51De9d16eE4c2f031765",
+        "anchor": "MSTR",
+        "leverage": 3
+      },
+      {
+        "symbol": "COINx3L",
+        "vault": "0x827B1a67E6F4Dd1976d4DD7f108b8858D41ab156",
+        "anchor": "COIN",
+        "leverage": 3
+      }
+    ],
+    "deployedAt": "2026-12-17T06:22:48.444Z",
+    "factoryVersion": "v3",
+    "uniswapV3": {
+      "factory": "0x640887A9ba3A9C53Ed27D0F7e8246A4F933f3424",
+      "positionManager": "0xC0836E5B058BBE22ae2266e1AC488A1A0fD8DCE8",
+      "swapRouter": "0x177778F19E89dD1012BdBe603F144088A95C4B53",
+      "quoterV2": "0x96b572D2d880cf2Fa2563651BD23ADE6f5516652",
+      "poolFee": 10000
+    }
+  }
+}
