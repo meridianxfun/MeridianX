@@ -273,6 +273,17 @@
         "category": "crypto",
         "logo": "/logos/wired.png"
       },
+      "BEAST": {
+        "address": "0xD95B9A5Fa7C2708fD4FE0E07E59bDE1Ef35b194a",
+        "symbol": "BEAST",
+        "xSymbol": "BEAST",
+        "name": "Kraken Mascot",
+        "decimals": 18,
+        "priceUsd": 0.002485,
+        "isNew": true,
+        "category": "crypto",
+        "logo": "/logos/beast.png"
+      },
       "SPY": {
         "address": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
         "symbol": "SPY",

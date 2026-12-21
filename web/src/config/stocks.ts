@@ -68,6 +68,7 @@ export const STOCK_META: Record<string, StockMeta> = {
   AI: { symbol: "AI", xSymbol: "AI", name: "AI Nexus", color: "#a78bfa", bg: "#101016", priceUsd: 135, decimals: 18, category: "stock", logo: "/logos/ai.png", logoPad: true },
   QUOTRON: { symbol: "QUOTRON", xSymbol: "QUOTRON", name: "QUOTRONS", color: "#10b981", bg: "#0B0D12", priceUsd: 2500, decimals: 18, category: "crypto", logo: "/logos/quotron.png", isNew: true },
   WIRED: { symbol: "WIRED", xSymbol: "WIRED", name: "WIRED", color: "#34d399", bg: "#0B0D12", priceUsd: 3565, decimals: 18, category: "crypto", logo: "/logos/wired.png", isNew: true },
+  BEAST: { symbol: "BEAST", xSymbol: "BEAST", name: "Kraken Mascot", color: "#7c3aed", bg: "#130b24", priceUsd: 0.002485, decimals: 18, category: "crypto", logo: "/logos/beast.png", isNew: true },
 };
 
 export const NEW_STOCKS = ["MNST", "CMG", "SBUX", "DPZ", "PEP", "KO", "DASH"];
