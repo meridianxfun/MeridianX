@@ -5,6 +5,7 @@ import { decodeEventLog, formatEther, formatUnits, parseAbiItem } from "viem";
 import { TokenAvatar, OfficialTokenBadge, isOfficialToken, formatUsd } from "./Brand";
 import { getAnchorDecimals, getPairTicker } from "../config/stocks";
 import { useWallet } from "../context/WalletContext";
+import { useLanguage } from "../context/LanguageContext";
 import type { AnchorMarketItem, TokenItem } from "../hooks/useLaunchpadData";
 
 const V3_SWAP_EVENT = parseAbiItem(
@@ -258,6 +259,7 @@ export function LiveActivityFeed({
 
   const visible = expanded ? filtered.slice(0, 20) : filtered.slice(0, 6);
 
+  const { t } = useLanguage();
   if (tokens.length === 0) return null;
 
   return (
@@ -265,11 +267,11 @@ export function LiveActivityFeed({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <h2 className="font-serif text-2xl sm:text-3xl text-[#0B0D12] tracking-tight">
-            Live activity
+            {t("Live activity", "实时链上动态")}
           </h2>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            On-chain
+            {t("On-chain", "链上实时")}
           </span>
         </div>
 
@@ -277,9 +279,9 @@ export function LiveActivityFeed({
           <div className="inline-flex items-center p-0.5 rounded-full bg-[#F3F4F6] border border-[#E6E7EC]">
             {(
               [
-                { id: "all", label: "All" },
-                { id: "buy", label: "Buys" },
-                { id: "sell", label: "Sells" },
+                { id: "all", label: t("All", "全部") },
+                { id: "buy", label: t("Buys", "买入") },
+                { id: "sell", label: t("Sells", "卖出") },
               ] as const
             ).map((tab) => (
               <button

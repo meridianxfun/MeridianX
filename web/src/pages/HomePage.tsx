@@ -8,6 +8,7 @@ import { TokenExplorer } from "../components/TokenExplorer";
 import { LiveActivityFeed } from "../components/LiveActivityFeed";
 import { useLaunchpadData } from "../hooks/useLaunchpadData";
 import { useWallet } from "../context/WalletContext";
+import { useLanguage } from "../context/LanguageContext";
 import { getChainById } from "../config/chains";
 
 export function HomePage() {
@@ -22,6 +23,7 @@ export function HomePage() {
     switchChain,
     setShowConnectModal,
   } = useWallet();
+  const { lang, t } = useLanguage();
   const activeChain = getChainById(selectedChainId);
   const [quickBusy, setQuickBusy] = useState<string | null>(null);
   const [quickMsg, setQuickMsg] = useState<string | null>(null);
@@ -125,7 +127,7 @@ export function HomePage() {
             <div className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-white border border-[#E2E4EA] shadow-2xs max-w-full overflow-hidden">
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 whitespace-nowrap shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live on Ink
+                {t("Live on Ink", "Ink 主网已上线")}
               </span>
               <span className="hidden xs:flex sm:flex items-center -space-x-1.5 shrink-0">
                 {["ETH", "USDC", "QUOTRON", "NVDA", "AAPL"].map((s) => (
@@ -133,18 +135,36 @@ export function HomePage() {
                 ))}
               </span>
               <span className="text-[11px] sm:text-xs font-medium text-[#525866] truncate">
-                {anchors.length || 30} verified Ink pairs · Uniswap V3
+                {anchors.length || 30} {t("verified Ink pairs · Uniswap V3", "个已验证 Ink 交易对 · Uniswap V3")}
               </span>
             </div>
 
             <h1 className="font-serif text-4xl sm:text-6xl lg:text-[62px] leading-[1.04] tracking-tight text-[#0B0D12] max-w-3xl">
-              The house of all <em className="italic text-[#059669]">launches</em> on Ink.
+              {lang === "zh" ? (
+                <>
+                  Ink 链上的全资产<em className="italic text-[#059669]">发射台</em>。
+                </>
+              ) : (
+                <>
+                  The house of all <em className="italic text-[#059669]">launches</em> on Ink.
+                </>
+              )}
             </h1>
 
             <p className="max-w-xl text-sm sm:text-base text-[#525866] leading-relaxed">
-              Launch permissionless coins on an official Uniswap V3 bonding curve paired with{" "}
-              <span className="font-semibold text-[#0B0D12]">ETH, USDC, QUOTRON</span>, or official Ink{" "}
-              <span className="font-semibold text-[#0B0D12]">xStocks</span> — indexed live on DexScreener from block one.
+              {lang === "zh" ? (
+                <>
+                  在官方 Uniswap V3 联合曲线上无许可发射代币，支持配对{" "}
+                  <span className="font-semibold text-[#0B0D12]">ETH、USDC、QUOTRON</span> 或官方 Ink{" "}
+                  <span className="font-semibold text-[#0B0D12]">xStocks</span> 美股代币 — 首个区块即被 DexScreener 实时收录。
+                </>
+              ) : (
+                <>
+                  Launch permissionless coins on an official Uniswap V3 bonding curve paired with{" "}
+                  <span className="font-semibold text-[#0B0D12]">ETH, USDC, QUOTRON</span>, or official Ink{" "}
+                  <span className="font-semibold text-[#0B0D12]">xStocks</span> — indexed live on DexScreener from block one.
+                </>
+              )}
             </p>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
@@ -152,20 +172,20 @@ export function HomePage() {
                 to="/create"
                 className="swiss-btn-primary inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold"
               >
-                Launch a token
+                {t("Launch a token", "发射代币")}
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 to="/swap"
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-[#E2E4EA] hover:border-[#0B0D12]/30 text-xs sm:text-sm font-semibold text-[#0B0D12] transition"
               >
-                Swap pairs
+                {t("Swap pairs", "交易对兑换")}
               </Link>
               <a
                 href="#markets-title"
                 className="text-sm font-medium text-[#0B0D12] underline underline-offset-4 decoration-[#D1D5DB] hover:decoration-[#0B0D12] transition"
               >
-                See what&apos;s trading
+                {t("See what's trading", "查看实时交易")}
               </a>
             </div>
           </div>
@@ -243,19 +263,19 @@ export function HomePage() {
         {/* Montra 4-Column Hairline Platform Figures */}
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-6 pt-2">
           <div className="border-t border-[#E6E7EC] pt-4">
-            <dt className="text-xs text-[#6B7280]">Total Volume</dt>
+            <dt className="text-xs text-[#6B7280]">{t("Total Volume", "总交易量")}</dt>
             <dd className="mt-1.5 text-2xl sm:text-3xl font-bold font-mono text-[#0B0D12] tracking-tight">
               {formatUsd(totalVolumeAllTime)}
             </dd>
             <dd className="mt-1 text-xs text-[#6B7280] font-mono">
-              24h {formatUsd(totalVolume24h)} · {totalTrades} trades
+              24h {formatUsd(totalVolume24h)} · {totalTrades} {t("trades", "笔交易")}
             </dd>
           </div>
 
           <Link to="/burn" className="border-t border-[#E6E7EC] pt-4 group block">
             <dt className="inline-flex items-center gap-1 text-xs text-[#6B7280] group-hover:text-orange-600 transition">
               <Flame className="w-3.5 h-3.5 text-orange-500" />
-              Buyback &amp; Burn
+              {t("Buyback & Burn", "回购与销毁")}
             </dt>
             <dd className="mt-1.5 text-2xl sm:text-3xl font-bold font-mono text-orange-600 tracking-tight">
               {fmtCompact(totalBurnedTokens)}
@@ -263,12 +283,12 @@ export function HomePage() {
             <dd className="mt-1 text-xs text-[#6B7280] font-mono">
               {mrdnBurned > 0
                 ? `${mrdnBurnPct.toFixed(2)}% $MRDN · ${formatUsd(totalBurnedUsd)}`
-                : `${formatUsd(totalBurnedUsd)} burned`}
+                : `${formatUsd(totalBurnedUsd)} ${t("burned", "已销毁")}`}
             </dd>
           </Link>
 
           <div className="border-t border-[#E6E7EC] pt-4">
-            <dt className="text-xs text-[#6B7280]">Creator &amp; burn fees</dt>
+            <dt className="text-xs text-[#6B7280]">{t("Creator & burn fees", "创作者与销毁手续费")}</dt>
             <dd className="mt-1.5 text-2xl sm:text-3xl font-bold font-mono text-[#059669] tracking-tight">
               {formatUsd(totalFeesUsd)}
             </dd>
@@ -276,12 +296,12 @@ export function HomePage() {
           </div>
 
           <div className="border-t border-[#E6E7EC] pt-4">
-            <dt className="text-xs text-[#6B7280]">Tokens &amp; pairs</dt>
+            <dt className="text-xs text-[#6B7280]">{t("Tokens & pairs", "代币与交易对")}</dt>
             <dd className="mt-1.5 text-2xl sm:text-3xl font-bold font-mono text-[#0B0D12] tracking-tight">
               {tokens.length}
             </dd>
             <dd className="mt-1 text-xs text-[#6B7280]">
-              {anchors.length || 31} verified Ink pairs
+              {anchors.length || 31} {t("verified Ink pairs", "个已验证 Ink 交易对")}
             </dd>
           </div>
         </dl>
@@ -308,16 +328,24 @@ export function HomePage() {
           </div>
           <div className="min-w-0">
             <div className="font-serif text-xl sm:text-2xl leading-tight">
-              MeridianX Vaults, <em className="italic text-emerald-400">3× &amp; 5× leverage</em>
+              {lang === "zh" ? (
+                <>
+                  MeridianX 杠杆金库，<em className="italic text-emerald-400">3× 与 5× 杠杆</em>
+                </>
+              ) : (
+                <>
+                  MeridianX Vaults, <em className="italic text-emerald-400">3× &amp; 5× leverage</em>
+                </>
+              )}
             </div>
             <div className="text-xs text-white/65 mt-0.5">
-              Zero liquidations · Backed by official Ink xStocks
-              {totalVaultTvl > 0 ? ` · TVL ${formatUsd(totalVaultTvl)}` : ` · ${vaults.length} active vaults`}
+              {t("Zero liquidations · Backed by official Ink xStocks", "零清算 · 由官方 Ink xStocks 美股资产支撑")}
+              {totalVaultTvl > 0 ? ` · TVL ${formatUsd(totalVaultTvl)}` : ` · ${vaults.length} ${t("active vaults", "个活跃金库")}`}
             </div>
           </div>
         </div>
         <span className="relative z-10 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#0B0D12] group-hover:bg-emerald-400 text-xs font-semibold transition self-start sm:self-center shrink-0">
-          Open vaults
+          {t("Open vaults", "打开金库")}
           <ArrowRight className="w-3.5 h-3.5" />
         </span>
       </Link>
@@ -355,9 +383,9 @@ export function HomePage() {
             </div>
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">
-                <span>King of Meridian</span>
+                <span>{t("King of Meridian", "MERIDIAN 榜首")}</span>
                 <span>·</span>
-                <span>#1 Trending on Ink</span>
+                <span>{t("#1 Trending on Ink", "Ink 链热度第一")}</span>
               </div>
               <div className="flex flex-wrap items-baseline gap-2.5 mt-0.5">
                 <Link
@@ -367,13 +395,13 @@ export function HomePage() {
                   ${kingToken.symbol}
                 </Link>
                 <span className="text-xs font-mono font-semibold text-[#0B0D12]">
-                  MCAP {formatUsd(kingToken.fdvUsd)}
+                  {t("MCAP", "市值")} {formatUsd(kingToken.fdvUsd)}
                 </span>
                 <span className="text-xs font-mono text-emerald-700">
-                  24h Vol {formatUsd(kingToken.volume24hUsd)}
+                  {t("24h Vol", "24h 成交")} {formatUsd(kingToken.volume24hUsd)}
                 </span>
                 <span className="text-xs font-mono text-orange-600">
-                  {fmtCompact(kingToken.totalTokensBurned)} burned
+                  {fmtCompact(kingToken.totalTokensBurned)} {t("burned", "已销毁")}
                 </span>
               </div>
             </div>
@@ -384,7 +412,7 @@ export function HomePage() {
               <>
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6B7280] mr-1">
                   <Zap className="w-3.5 h-3.5 text-emerald-600" />
-                  Quick Buy:
+                  {t("Quick Buy:", "一键闪购：")}
                 </span>
                 {["0.01", "0.05", "0.1"].map((amt) => (
                   <button
@@ -404,7 +432,7 @@ export function HomePage() {
               to={`/tokens/${kingToken.address}`}
               className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#0B0D12] text-white text-xs font-semibold hover:bg-[#1F2430] transition"
             >
-              Trade
+              {t("Trade", "交易")}
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -427,7 +455,7 @@ export function HomePage() {
         anchors={anchors}
         loading={loading}
         onRefresh={refresh}
-        title="Markets"
+        title={t("Markets", "代币市场")}
         explorerUrl={activeChain.blockExplorers.default.url}
         syncUrl
         showTrending

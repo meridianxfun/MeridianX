@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { STOCK_META, getPairTicker } from "../config/stocks";
 import { StockBadge, TokenAvatar, OfficialTokenBadge, isOfficialToken, formatUsd } from "./Brand";
+import { useLanguage } from "../context/LanguageContext";
 import type { TokenItem, AnchorMarketItem } from "../hooks/useLaunchpadData";
 
 export type SortMode = "mcap" | "new" | "volume";
@@ -58,6 +59,7 @@ export function TokenExplorer({
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useLanguage();
 
   const initialSort = parseSortFromUrl(searchParams, location.hash) || "mcap";
   const [query, setQuery] = useState(syncUrl ? searchParams.get("q") || "" : "");
@@ -259,7 +261,7 @@ export function TokenExplorer({
           <div className="flex items-end justify-between gap-4">
             <div>
               <h2 id="trending-title" className="font-serif text-2xl sm:text-3xl text-[#0B0D12] tracking-tight">
-                Trending
+                {t("Trending", "热门趋势")}
               </h2>
             </div>
             <div className="hidden sm:flex items-center gap-1.5">
@@ -352,7 +354,7 @@ export function TokenExplorer({
               {title}
             </h2>
             <span className="text-xs font-mono text-[#6B7280]">
-              {filtered.length.toLocaleString()} {filtered.length === 1 ? "token" : "tokens"}
+              {filtered.length.toLocaleString()} {filtered.length === 1 ? t("token", "个代币") : t("tokens", "个代币")}
             </span>
           </div>
 
@@ -362,7 +364,7 @@ export function TokenExplorer({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search markets, ticker or address"
+              placeholder={t("Search markets, ticker or address", "搜索代币、代码或合约地址")}
               className="w-full h-10 pl-10 pr-9 rounded-xl bg-white border border-[#E2E4EA] text-sm text-[#0B0D12] placeholder:text-[#8A909E] focus:outline-none focus:border-[#0B0D12] transition"
             />
             {query && (
@@ -421,11 +423,11 @@ export function TokenExplorer({
           <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {(
               [
-                ["top", "Top"],
-                ["new", "New"],
-                ["volume", "Vol"],
-                ["holders", "Pays holders"],
-                ["antisnipe", "Anti-snipe"],
+                ["top", t("Top", "热门")],
+                ["new", t("New", "最新")],
+                ["volume", t("Vol", "成交量")],
+                ["holders", t("Pays holders", "持币分红")],
+                ["antisnipe", t("Anti-snipe", "防狙击")],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -444,13 +446,13 @@ export function TokenExplorer({
           </div>
 
           <div className="flex items-center gap-2 pb-2.5 sm:pb-2 shrink-0">
-            <span className="text-[11px] font-medium text-[#8A909E]">Sort</span>
+            <span className="text-[11px] font-medium text-[#8A909E]">{t("Sort", "排序")}</span>
             <div className="inline-flex items-center p-0.5 rounded-full bg-white border border-[#E2E4EA]">
               {(
                 [
-                  ["mcap", "Mcap"],
-                  ["new", "New"],
-                  ["volume", "Vol"],
+                  ["mcap", t("Mcap", "市值")],
+                  ["new", t("New", "最新")],
+                  ["volume", t("Vol", "成交量")],
                 ] as const
               ).map(([k, label]) => (
                 <button

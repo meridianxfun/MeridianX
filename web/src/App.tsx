@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { WalletProvider } from "./context/WalletContext";
+import { LanguageProvider } from "./context/LanguageContext";
 import { Layout } from "./components/Layout";
 import { HomePage } from "./pages/HomePage";
 import { TokensPage } from "./pages/TokensPage";
@@ -53,27 +54,29 @@ class ErrorBoundary extends React.Component<
 export default function App() {
   return (
     <ErrorBoundary>
-      <WalletProvider>
-        <BrowserRouter>
-          <Layout>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/tokens" element={<TokensPage />} />
-              <Route path="/tokens/:address" element={<TokenDetailPage />} />
-              <Route path="/create" element={<CreatePage />} />
-              <Route path="/swap" element={<SwapPage />} />
-              <Route path="/deepx" element={<DeepXPage />} />
-              <Route path="/stake" element={<StakePage />} />
-              <Route path="/burn" element={<BurnPage />} />
-              <Route path="/leaderboard" element={<LeaderboardPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/docs" element={<DocsPage />} />
-              <Route path="/docs/:slug" element={<DocsPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Layout>
-        </BrowserRouter>
-      </WalletProvider>
+      <LanguageProvider>
+        <WalletProvider>
+          <BrowserRouter>
+            <Layout>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/tokens" element={<TokensPage />} />
+                <Route path="/tokens/:address" element={<TokenDetailPage />} />
+                <Route path="/create" element={<CreatePage />} />
+                <Route path="/swap" element={<SwapPage />} />
+                <Route path="/deepx" element={<DeepXPage />} />
+                <Route path="/stake" element={<StakePage />} />
+                <Route path="/burn" element={<BurnPage />} />
+                <Route path="/leaderboard" element={<LeaderboardPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/docs" element={<DocsPage />} />
+                <Route path="/docs/:slug" element={<DocsPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Layout>
+          </BrowserRouter>
+        </WalletProvider>
+      </LanguageProvider>
     </ErrorBoundary>
   );
 }

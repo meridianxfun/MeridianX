@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { formatEther, parseEther, type Address } from "viem";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { useWallet } from "../context/WalletContext";
+import { useLanguage } from "../context/LanguageContext";
 import { useLaunchpadData, useDeployment } from "../hooks/useLaunchpadData";
 import { MERIDIAN_STAKING_ABI } from "../config/abis";
 import { formatUsd, shortAddr } from "../components/Brand";
@@ -80,6 +81,7 @@ export function StakePage() {
     switchChain,
     setShowConnectModal,
   } = useWallet();
+  const { t } = useLanguage();
   const { deployment } = useDeployment();
   const { tokens, anchors } = useLaunchpadData();
 
@@ -642,11 +644,13 @@ export function StakePage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-2.5 max-w-xl">
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[#0B0D12]">
-            Stake $MRDN
+            {t("Stake $MRDN", "质押 $MRDN")}
           </h1>
           <p className="text-sm sm:text-[15px] text-[#525866] leading-relaxed">
-            The pool backs the MERIDIAN flywheel. It earns dual WETH &amp; $MRDN rewards from Ink
-            Uniswap V3 launches and a 3× Season 1 Points boost.
+            {t(
+              "The pool backs the MERIDIAN flywheel. It earns dual WETH & $MRDN rewards from Ink Uniswap V3 launches and a 3× Season 1 Points boost.",
+              "质押池为 MERIDIAN 飞轮提供核心支撑，实时赚取 Ink Uniswap V3 协议 WETH + $MRDN 双重收益，并享第一季 3× 积分加成。"
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -663,7 +667,7 @@ export function StakePage() {
             to={`/tokens/${MRDN_ADDRESS}`}
             className="inline-flex items-center px-3.5 py-1.5 border border-[#0B0D12] bg-[#0B0D12] text-white hover:bg-[#1F2430] text-xs font-semibold transition"
           >
-            Buy $MRDN
+            {t("Buy $MRDN", "购买 $MRDN")}
           </Link>
         </div>
       </div>
@@ -671,7 +675,7 @@ export function StakePage() {
       {/* Unified 4-Column Architectural Stat Strip (Yutori hairline grid) */}
       <dl className="grid grid-cols-2 lg:grid-cols-4 border border-[#E2E4EA] bg-white divide-y lg:divide-y-0 divide-x divide-[#E2E4EA]">
         <div className="p-5 sm:p-6">
-          <dt className="text-xs text-[#6B7280]">Pool</dt>
+          <dt className="text-xs text-[#6B7280]">{t("Pool", "质押池总量")}</dt>
           <dd className="mt-2.5 text-2xl sm:text-[28px] font-bold font-mono tracking-tight text-[#0B0D12]">
             {fmtWhole(totalStaked)}
           </dd>
@@ -681,7 +685,7 @@ export function StakePage() {
         </div>
 
         <div className="p-5 sm:p-6">
-          <dt className="text-xs text-[#6B7280]">Rewards to stakers</dt>
+          <dt className="text-xs text-[#6B7280]">{t("Rewards to stakers", "质押者奖励")}</dt>
           <dd className="mt-2.5 text-2xl sm:text-[28px] font-bold font-mono tracking-tight text-[#0B0D12]">
             {formatUsd(totalRewardsUsd)}
           </dd>
@@ -689,7 +693,7 @@ export function StakePage() {
             {totalPoolWeth.toFixed(4)} WETH · {fmtCompact(totalPoolMrdn)} $MRDN
             {(dailyStreamWeth > 0 || dailyStreamMrdn > 0) && (
               <span className="block text-[#059669]">
-                streaming{" "}
+                {t("streaming", "实时释放")}{" "}
                 {[
                   dailyStreamWeth > 0 ? `${dailyStreamWeth.toFixed(4)} WETH/d` : "",
                   dailyStreamMrdn > 0 ? `${fmtCompact(dailyStreamMrdn)} $MRDN/d` : "",
@@ -702,21 +706,23 @@ export function StakePage() {
         </div>
 
         <div className="p-5 sm:p-6">
-          <dt className="text-xs text-[#6B7280]">Burned forever</dt>
+          <dt className="text-xs text-[#6B7280]">{t("Burned forever", "永久销毁")}</dt>
           <dd className="mt-2.5 text-2xl sm:text-[28px] font-bold font-mono tracking-tight text-[#0B0D12]">
             {fmtWhole(mrdnBurned)}
           </dd>
           <dd className="mt-1.5 text-xs text-[#6B7280] font-mono">
-            {mrdnBurnPct.toFixed(2)}% $MRDN supply
+            {mrdnBurnPct.toFixed(2)}% {t("$MRDN supply", "$MRDN 总量")}
           </dd>
         </div>
 
         <div className="p-5 sm:p-6">
-          <dt className="text-xs text-[#6B7280]">Stakers</dt>
+          <dt className="text-xs text-[#6B7280]">{t("Stakers", "质押人数")}</dt>
           <dd className="mt-2.5 text-2xl sm:text-[28px] font-bold font-mono tracking-tight text-[#0B0D12]">
             {stakerCount}
           </dd>
-          <dd className="mt-1.5 text-xs text-[#6B7280] font-mono">3× Season 1 Points</dd>
+          <dd className="mt-1.5 text-xs text-[#6B7280] font-mono">
+            {t("3× Season 1 Points", "第一季 3× 积分加成")}
+          </dd>
         </div>
       </dl>
 
@@ -725,7 +731,7 @@ export function StakePage() {
         {/* Left: Your stake */}
         <section className="border border-[#E2E4EA] bg-white p-6 space-y-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-medium text-[#6B7280]">Your stake</h2>
+            <h2 className="text-xs font-medium text-[#6B7280]">{t("Your stake", "我的质押")}</h2>
             {isConnected && (
               <div className="flex items-center gap-4 text-xs">
                 <button
@@ -741,7 +747,7 @@ export function StakePage() {
                       : "text-[#6B7280] hover:text-[#0B0D12]"
                   }`}
                 >
-                  Stake
+                  {t("Stake", "质押")}
                 </button>
                 <button
                   type="button"
@@ -756,7 +762,7 @@ export function StakePage() {
                       : "text-[#6B7280] hover:text-[#0B0D12]"
                   }`}
                 >
-                  Unstake
+                  {t("Unstake", "赎回")}
                 </button>
               </div>
             )}
@@ -764,13 +770,13 @@ export function StakePage() {
 
           {!isConnected ? (
             <div className="space-y-5 pt-1">
-              <p className="text-sm text-[#525866]">Connect a wallet to stake.</p>
+              <p className="text-sm text-[#525866]">{t("Connect a wallet to stake.", "连接钱包即可开始质押。")}</p>
               <button
                 type="button"
                 onClick={() => setShowConnectModal(true)}
                 className="px-4 py-2 border border-[#D9DCE3] hover:border-[#0B0D12] bg-white text-xs font-semibold text-[#0B0D12] transition"
               >
-                Connect wallet
+                {t("Connect wallet", "连接钱包")}
               </button>
             </div>
           ) : (
@@ -778,7 +784,7 @@ export function StakePage() {
               {/* Position summary */}
               <div className="grid grid-cols-2 gap-4 pb-4 border-b border-[#ECEEF2]">
                 <div>
-                  <div className="text-[11px] text-[#6B7280]">Staked ({userSharePct.toFixed(2)}%)</div>
+                  <div className="text-[11px] text-[#6B7280]">{t("Staked", "已质押")} ({userSharePct.toFixed(2)}%)</div>
                   <div className="mt-1 text-xl font-bold font-mono text-[#0B0D12]">
                     {fmtWhole(userStaked)}
                   </div>
@@ -787,7 +793,7 @@ export function StakePage() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[#6B7280]">Claimable rewards</div>
+                  <div className="text-[11px] text-[#6B7280]">{t("Claimable rewards", "待领取奖励")}</div>
                   <div className="mt-1 text-sm font-bold font-mono text-[#059669]">
                     {userPendingWeth.toFixed(5)} WETH
                   </div>
@@ -800,7 +806,7 @@ export function StakePage() {
                     onClick={handleClaim}
                     className="mt-1 text-[11px] font-semibold text-[#0B0D12] underline underline-offset-2 disabled:opacity-40"
                   >
-                    Claim all rewards
+                    {t("Claim all rewards", "一键领取全部奖励")}
                   </button>
                 </div>
               </div>
@@ -808,9 +814,9 @@ export function StakePage() {
               {/* Input */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs text-[#6B7280]">
-                  <span>{mode === "stake" ? "Amount to stake" : "Amount to unstake"}</span>
+                  <span>{mode === "stake" ? t("Amount to stake", "质押数量") : t("Amount to unstake", "赎回数量")}</span>
                   <span className="font-mono">
-                    {mode === "stake" ? "Wallet" : "Staked"}:{" "}
+                    {mode === "stake" ? t("Wallet", "钱包余额") : t("Staked", "已质押")}:{" "}
                     {fmtWhole(mode === "stake" ? userWalletBal : userStaked)} $MRDN
                   </span>
                 </div>
@@ -852,7 +858,7 @@ export function StakePage() {
                 className="w-full py-2.5 bg-[#0B0D12] hover:bg-[#1F2430] disabled:opacity-45 text-white text-xs font-semibold transition inline-flex items-center justify-center gap-2"
               >
                 {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                {mode === "stake" ? "Stake $MRDN" : "Unstake $MRDN"}
+                {mode === "stake" ? t("Stake $MRDN", "质押 $MRDN") : t("Unstake $MRDN", "赎回 $MRDN")}
               </button>
             </div>
           )}
@@ -861,7 +867,7 @@ export function StakePage() {
         {/* Right: Protocol fuel & dev-only reward controls */}
         <section className="border border-[#E2E4EA] bg-white p-6 space-y-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-medium text-[#6B7280]">Protocol fuel</h2>
+            <h2 className="text-xs font-medium text-[#6B7280]">{t("Protocol fuel", "协议飞轮机制")}</h2>
             {isDev && (
               <button
                 type="button"
@@ -874,11 +880,10 @@ export function StakePage() {
           </div>
 
           <p className="text-sm text-[#525866] leading-relaxed">
-            Every MERIDIAN Uniswap V3 swap charges 1% fees: sell-side fees are permanently burned to{" "}
-            <span className="font-mono text-[#0B0D12]">0x…dEaD</span>, while protocol{" "}
-            <span className="font-semibold text-[#0B0D12]">WETH</span> and{" "}
-            <span className="font-semibold text-[#0B0D12]">$MRDN</span> rewards flow to stakers.
-            Unstake anytime with zero lock-in.
+            {t(
+              "Every MERIDIAN Uniswap V3 swap charges 1% fees: sell-side fees are permanently burned to 0x…dEaD, while protocol WETH and $MRDN rewards flow to stakers. Unstake anytime with zero lock-in.",
+              "MERIDIAN 每笔 Uniswap V3 交易收取 1% 手续费：卖单费用永久打入黑洞 0x…dEaD 销毁，同时协议 WETH 与 $MRDN 奖励实时流向质押者。无锁仓，随时可赎回。"
+            )}
           </p>
 
           {isDev && showTopUp && (
@@ -1011,7 +1016,7 @@ export function StakePage() {
       <section className="border border-[#E2E4EA] bg-white">
         <div className="px-6 py-4 border-b border-[#E2E4EA] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <h2 className="text-xs font-medium text-[#6B7280]">Active stakers</h2>
+            <h2 className="text-xs font-medium text-[#6B7280]">{t("Active stakers", "活跃质押者")}</h2>
             <span className="text-xs font-mono text-[#0B0D12] font-semibold">
               {activeStakers.length || stakerCount}
             </span>
@@ -1030,19 +1035,19 @@ export function StakePage() {
         </div>
 
         {loadingStakers ? (
-          <div className="px-6 py-8 text-xs font-mono text-[#6B7280]">Loading active stakers…</div>
+          <div className="px-6 py-8 text-xs font-mono text-[#6B7280]">{t("Loading active stakers…", "正在加载活跃质押者…")}</div>
         ) : activeStakers.length === 0 ? (
-          <div className="px-6 py-8 text-xs text-[#6B7280]">No active stakers yet.</div>
+          <div className="px-6 py-8 text-xs text-[#6B7280]">{t("No active stakers yet.", "暂无活跃质押者。")}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#ECEEF2] text-[11px] font-medium text-[#6B7280]">
                   <th className="py-3 pl-6 pr-3 w-10">#</th>
-                  <th className="py-3 px-3">Wallet</th>
-                  <th className="py-3 px-3 text-right">Staked $MRDN</th>
-                  <th className="py-3 px-3 text-right">Share</th>
-                  <th className="py-3 pl-3 pr-6 text-right">Pending rewards</th>
+                  <th className="py-3 px-3">{t("Wallet", "钱包地址")}</th>
+                  <th className="py-3 px-3 text-right">{t("Staked $MRDN", "已质押 $MRDN")}</th>
+                  <th className="py-3 px-3 text-right">{t("Share", "占比")}</th>
+                  <th className="py-3 pl-3 pr-6 text-right">{t("Pending rewards", "待领奖励")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECEEF2] text-xs font-mono">

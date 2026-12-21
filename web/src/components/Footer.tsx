@@ -4,6 +4,7 @@ import { ArrowUpRight, X } from "lucide-react";
 import { useDeployment } from "../hooks/useLaunchpadData";
 import { getExplorerUrl } from "../config/chains";
 import { useWallet } from "../context/WalletContext";
+import { useLanguage } from "../context/LanguageContext";
 
 type LegalKey = "terms" | "privacy" | "risk" | "takedown" | null;
 
@@ -29,6 +30,7 @@ const LEGAL_CONTENT: Record<Exclude<LegalKey, null>, { title: string; body: stri
 export function Footer() {
   const { deployment } = useDeployment();
   const { selectedChainId } = useWallet();
+  const { t } = useLanguage();
   const [legalModal, setLegalModal] = useState<LegalKey>(null);
 
   const factoryUrl = deployment?.deepFactory
@@ -46,31 +48,31 @@ export function Footer() {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-10">
             {/* Launchpad */}
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-[#0B0D12]">Launchpad</h3>
+              <h3 className="text-sm font-semibold text-[#0B0D12]">{t("Launchpad", "发射台")}</h3>
               <ul className="space-y-2.5 text-sm text-[#4B5563]">
                 <li>
                   <Link to="/create" className="hover:text-[#0B0D12] transition">
-                    Create a token
+                    {t("Create a token", "创建代币")}
                   </Link>
                 </li>
                 <li>
                   <Link to="/tokens" className="hover:text-[#0B0D12] transition">
-                    Launches
+                    {t("Launches", "代币市场")}
                   </Link>
                 </li>
                 <li>
                   <Link to="/swap" className="hover:text-[#0B0D12] transition">
-                    Swap
+                    {t("Swap", "极速兑换")}
                   </Link>
                 </li>
                 <li>
                   <Link to="/deepx" className="hover:text-[#0B0D12] transition">
-                    MeridianX Vaults
+                    {t("MeridianX Vaults", "MeridianX 杠杆金库")}
                   </Link>
                 </li>
                 <li>
                   <Link to="/profile" className="hover:text-[#0B0D12] transition">
-                    Profile
+                    {t("Profile", "我的资产")}
                   </Link>
                 </li>
               </ul>
@@ -78,16 +80,16 @@ export function Footer() {
 
             {/* Resources */}
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-[#0B0D12]">Resources</h3>
+              <h3 className="text-sm font-semibold text-[#0B0D12]">{t("Resources", "资源")}</h3>
               <ul className="space-y-2.5 text-sm text-[#4B5563]">
                 <li>
                   <Link to="/docs" className="hover:text-[#0B0D12] transition">
-                    Docs
+                    {t("Docs", "协议文档")}
                   </Link>
                 </li>
                 <li>
                   <Link to="/docs/roadmap" className="hover:text-[#0B0D12] transition">
-                    Roadmap ($MRDN)
+                    {t("Roadmap ($MRDN)", "路线图 ($MRDN)")}
                   </Link>
                 </li>
                 <li>
@@ -97,7 +99,7 @@ export function Footer() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 hover:text-[#0B0D12] transition"
                   >
-                    Explorer <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
+                    {t("Explorer", "区块浏览器")} <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
                   </a>
                 </li>
                 <li>
@@ -107,7 +109,7 @@ export function Footer() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 hover:text-[#0B0D12] transition"
                   >
-                    Factory Contract <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
+                    {t("Factory Contract", "工厂合约")} <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
                   </a>
                 </li>
                 <li>
@@ -117,7 +119,7 @@ export function Footer() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 hover:text-[#0B0D12] transition"
                   >
-                    Vaults Contract <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
+                    {t("Vaults Contract", "金库合约")} <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
                   </a>
                 </li>
                 <li>
@@ -127,12 +129,12 @@ export function Footer() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 hover:text-[#0B0D12] transition"
                   >
-                    Ink Network <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
+                    {t("Ink Network", "Ink 网络")} <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
                   </a>
                 </li>
                 <li>
                   <a
-                    href="https://github.com/meridianxfun/meridianfum"
+                    href="https://github.com/meridianxfun/MeridianX"
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 hover:text-[#0B0D12] transition"
@@ -145,26 +147,26 @@ export function Footer() {
 
             {/* Legal */}
             <div className="space-y-3 col-span-2 sm:col-span-1">
-              <h3 className="text-sm font-semibold text-[#0B0D12]">Legal</h3>
+              <h3 className="text-sm font-semibold text-[#0B0D12]">{t("Legal", "法律声明")}</h3>
               <ul className="space-y-2.5 text-sm text-[#4B5563]">
                 <li>
                   <button type="button" onClick={() => setLegalModal("terms")} className="hover:text-[#0B0D12] transition">
-                    Terms of Use
+                    {t("Terms of Use", "使用条款")}
                   </button>
                 </li>
                 <li>
                   <button type="button" onClick={() => setLegalModal("privacy")} className="hover:text-[#0B0D12] transition">
-                    Privacy Policy
+                    {t("Privacy Policy", "隐私政策")}
                   </button>
                 </li>
                 <li>
                   <button type="button" onClick={() => setLegalModal("risk")} className="hover:text-[#0B0D12] transition">
-                    Risk Disclosure
+                    {t("Risk Disclosure", "风险提示")}
                   </button>
                 </li>
                 <li>
                   <button type="button" onClick={() => setLegalModal("takedown")} className="hover:text-[#0B0D12] transition">
-                    Takedown Requests
+                    {t("Takedown Requests", "合规与下架申请")}
                   </button>
                 </li>
               </ul>
@@ -173,10 +175,10 @@ export function Footer() {
 
           {/* Copyright + GitHub / Follow on X Pills */}
           <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-[#ECEEF2]">
-            <p className="text-xs sm:text-sm text-[#4B5563]">© 2026 MERIDIAN. All rights reserved.</p>
+            <p className="text-xs sm:text-sm text-[#4B5563]">{t("© 2026 MERIDIAN. All rights reserved.", "© 2026 MERIDIAN. 保留所有权利。")}</p>
             <div className="flex items-center gap-2.5">
               <a
-                href="https://github.com/meridianxfun/meridianfum"
+                href="https://github.com/meridianxfun/MeridianX"
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#E2E4EA] hover:border-[#0B0D12]/30 text-xs font-semibold text-[#0B0D12] transition"
@@ -195,7 +197,7 @@ export function Footer() {
                 <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current">
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                 </svg>
-                Follow on X
+                {t("Follow on X", "关注 X")}
               </a>
             </div>
           </div>
@@ -229,7 +231,7 @@ export function Footer() {
                 onClick={() => setLegalModal(null)}
                 className="swiss-btn-primary px-5 py-2 rounded-full text-xs font-semibold"
               >
-                Close
+                {t("Close", "关闭")}
               </button>
             </div>
           </div>
