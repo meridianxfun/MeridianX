@@ -17,6 +17,10 @@
     letter-spacing: -0.01em;
   }
 
+  html[lang="zh-CN"] .font-mono {
+    font-family: "JetBrains Mono", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", ui-monospace, SFMono-Regular, monospace;
+  }
+
   html[lang="zh-CN"] em.italic {
     font-style: normal;
   }

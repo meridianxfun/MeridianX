@@ -926,7 +926,7 @@ export function PoolsPage() {
                     }`}
                   >
                     <div className="text-sm font-bold font-mono">{ft.label}</div>
-                    <div className={`text-[11px] mt-0.5 ${feeTier === ft.fee ? "text-white/70" : "text-[#6B7280]"}`}>
+                    <div className={`text-[11px] mt-0.5 ${feeTier === ft.fee ? "opacity-75" : "text-[#6B7280]"}`}>
                       {t(ft.descEn, ft.descZh)}
                     </div>
                   </button>
