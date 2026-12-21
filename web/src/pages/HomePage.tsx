@@ -139,7 +139,13 @@ export function HomePage() {
               </span>
             </div>
 
-            <h1 className="font-serif text-4xl sm:text-6xl lg:text-[62px] leading-[1.04] tracking-tight text-[#0B0D12] max-w-3xl">
+            <h1
+              className={`font-serif tracking-tight text-[#0B0D12] max-w-3xl ${
+                lang === "zh"
+                  ? "text-3xl sm:text-5xl lg:text-[52px] leading-[1.15]"
+                  : "text-4xl sm:text-6xl lg:text-[62px] leading-[1.04]"
+              }`}
+            >
               {lang === "zh" ? (
                 <>
                   Ink 链上的全资产<em className="italic text-[#059669]">发射台</em>。
@@ -357,7 +363,7 @@ export function HomePage() {
         <div className="meridian-marquee-track gap-2">
           {[0, 1].map((dup) => (
             <div key={dup} className="flex items-center gap-2 pr-2">
-              {["ETH", "USDC", "QUOTRON", "NVDA", "AAPL", "TSLA", "MSFT", "COIN", "GOOGL", "AMZN", "KBTC", "WEETH", "PLTR", "MSTR", "WSPY"].map(
+              {["ETH", "USDC", "BEAST", "QUOTRON", "NVDA", "AAPL", "TSLA", "MSFT", "COIN", "GOOGL", "AMZN", "KBTC", "WEETH", "PLTR", "MSTR", "WSPY"].map(
                 (sym) => (
                   <Link
                     key={`${dup}-${sym}`}

@@ -455,7 +455,7 @@ export function ToolsPage() {
   }, [tab, inspected, handleInspect]);
 
   return (
-    <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-20 space-y-8">
+    <main className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-24 space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-2">
@@ -511,9 +511,12 @@ export function ToolsPage() {
         })}
       </div>
 
+      {/* Balanced 2-Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
+        <div className="min-w-0">
       {/* 1. Wrap / Unwrap */}
       {tab === "wrap" && (
-        <section className="swiss-card rounded-3xl p-5 sm:p-6 max-w-xl space-y-5">
+        <section className="swiss-card rounded-3xl p-5 sm:p-6 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[#0B0D12]">
               {wrapDir === "wrap" ? t("Wrap ETH → WETH", "封装 ETH → WETH") : t("Unwrap WETH → ETH", "解封 WETH → ETH")}
@@ -867,6 +870,53 @@ export function ToolsPage() {
           )}
         </section>
       )}
+        </div>
+
+        {/* Right Sidebar: Ink Mainnet Quick Reference */}
+        <aside className="space-y-4">
+          <div className="swiss-card rounded-3xl p-5 space-y-3.5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+              {t("Ink Mainnet Contracts", "Ink 主网核心合约")}
+            </div>
+            <div className="space-y-2.5 text-xs">
+              {[
+                { label: "WETH", addr: WETH_ADDR },
+                { label: "USDC", addr: USDC_ADDR },
+                { label: "$MRDN", addr: MRDN_ADDR },
+                { label: "V3 Factory", addr: UNISWAP_V3_FACTORY },
+              ].map((row) => (
+                <div key={row.label} className="flex items-center justify-between gap-2">
+                  <span className="text-[#6B7280] font-medium">{row.label}</span>
+                  <a
+                    href={`${activeChain.blockExplorers.default.url}/address/${row.addr}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono font-semibold text-[#0B0D12] hover:underline inline-flex items-center gap-1"
+                  >
+                    {shortAddr(row.addr)} <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              ))}
+              <div className="pt-2 border-t border-[#ECEEF2] flex items-center justify-between">
+                <span className="text-[#6B7280]">{t("Chain ID", "链 ID")}</span>
+                <span className="font-mono font-semibold text-[#059669]">57073 · Ink</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="swiss-card rounded-3xl p-5 space-y-2.5 text-xs text-[#525866] leading-relaxed">
+            <div className="font-semibold text-[#0B0D12]">
+              {t("100% Non-Custodial Utilities", "100% 非托管链上工具")}
+            </div>
+            <p>
+              {t(
+                "Every transaction is signed directly by your connected wallet on Ink Mainnet with zero middleman contracts or extra fees.",
+                "所有交易均由您的钱包在 Ink 主网直接签名执行，无中间托管合约，不收取额外服务费。"
+              )}
+            </p>
+          </div>
+        </aside>
+      </div>
     </main>
   );
 }

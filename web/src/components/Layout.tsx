@@ -15,6 +15,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { address, isConnected, selectedChainId, switchChain, setShowConnectModal, disconnect, privyEnabled, privyUserLabel, hasEmbeddedWallet, exportWallet } = useWallet();
   const { lang, toggleLang, t } = useLanguage();
   const [chainMenuOpen, setChainMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [xStocksOpen, setXStocksOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerSearch, setDrawerSearch] = useState("");
@@ -121,36 +122,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {t("Stake", "质押")}
               </Link>
               <Link
-                to="/burn"
-                className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-                  isBurn
-                    ? "bg-[#0B0D12] text-white"
-                    : "text-[#525866] hover:text-[#0B0D12] hover:bg-black/[0.04]"
-                }`}
-              >
-                {t("Burn", "销毁")}
-              </Link>
-              <Link
-                to="/leaderboard"
-                className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-                  isLeaderboard
-                    ? "bg-[#0B0D12] text-white"
-                    : "text-[#525866] hover:text-[#0B0D12] hover:bg-black/[0.04]"
-                }`}
-              >
-                {t("Points", "积分")}
-              </Link>
-              <Link
-                to="/tools"
-                className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-                  isTools
-                    ? "bg-[#0B0D12] text-white"
-                    : "text-[#525866] hover:text-[#0B0D12] hover:bg-black/[0.04]"
-                }`}
-              >
-                {t("Tools", "工具")}
-              </Link>
-              <Link
                 to="/create"
                 className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
                   isCreate
@@ -160,6 +131,50 @@ export function Layout({ children }: { children: React.ReactNode }) {
               >
                 {t("Launch", "发射")}
               </Link>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMoreMenuOpen((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                    isTools || isBurn || isLeaderboard
+                      ? "bg-[#0B0D12] text-white"
+                      : "text-[#525866] hover:text-[#0B0D12] hover:bg-black/[0.04]"
+                  }`}
+                >
+                  {t("More", "更多")}
+                  <ChevronDown className="w-3 h-3 opacity-70" />
+                </button>
+                {moreMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setMoreMenuOpen(false)}
+                    />
+                    <div className="absolute left-0 mt-2 w-48 rounded-2xl bg-white border border-[#E2E4EA] shadow-xl py-1.5 z-50">
+                      {[
+                        { to: "/tools", label: t("On-Chain Tools", "链上工具箱"), sub: t("Wrap, Burn, Airdrop", "封装 · 销毁 · 空投"), active: isTools },
+                        { to: "/burn", label: t("Burn Dashboard", "销毁看板"), sub: t("$MRDN supply burn", "$MRDN 永久销毁"), active: isBurn },
+                        { to: "/leaderboard", label: t("Season 1 Points", "第一季积分"), sub: t("Live leaderboard", "实时排行榜"), active: isLeaderboard },
+                        { to: "/docs", label: t("Docs & Contracts", "协议文档"), sub: t("Ink Mainnet ABIs", "Ink 主网合约"), active: location.pathname.startsWith("/docs") },
+                      ].map((item) => (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          onClick={() => setMoreMenuOpen(false)}
+                          className={`block px-3.5 py-2 transition ${
+                            item.active
+                              ? "bg-[#F3F4F6] text-[#0B0D12]"
+                              : "text-[#525866] hover:bg-[#FAFAF8] hover:text-[#0B0D12]"
+                          }`}
+                        >
+                          <div className="text-xs font-semibold text-[#0B0D12]">{item.label}</div>
+                          <div className="text-[11px] text-[#6B7280]">{item.sub}</div>
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
             </nav>
           </div>
 
