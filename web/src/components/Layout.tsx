@@ -40,13 +40,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const isHome = location.pathname === "/";
   const isCreate = location.pathname === "/create";
   const isSwap = location.pathname.startsWith("/swap");
+  const isPools = location.pathname.startsWith("/pools");
+  const isTools = location.pathname.startsWith("/tools");
   const isTokens = location.pathname.startsWith("/tokens");
   const isVaults = location.pathname.startsWith("/deepx");
   const isStake = location.pathname.startsWith("/stake");
   const isBurn = location.pathname.startsWith("/burn");
   const isLeaderboard = location.pathname.startsWith("/leaderboard");
   const isProfile = location.pathname.startsWith("/profile");
-  const isDocs = location.pathname.startsWith("/docs");
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] text-[#0B0D12] flex flex-col relative">
@@ -90,6 +91,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {t("Swap", "兑换")}
               </Link>
               <Link
+                to="/pools"
+                className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                  isPools
+                    ? "bg-[#0B0D12] text-white"
+                    : "text-[#525866] hover:text-[#0B0D12] hover:bg-black/[0.04]"
+                }`}
+              >
+                {t("LP", "流动性")}
+              </Link>
+              <Link
                 to="/deepx"
                 className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
                   isVaults
@@ -130,6 +141,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {t("Points", "积分")}
               </Link>
               <Link
+                to="/tools"
+                className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                  isTools
+                    ? "bg-[#0B0D12] text-white"
+                    : "text-[#525866] hover:text-[#0B0D12] hover:bg-black/[0.04]"
+                }`}
+              >
+                {t("Tools", "工具")}
+              </Link>
+              <Link
                 to="/create"
                 className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
                   isCreate
@@ -138,26 +159,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 {t("Launch", "发射")}
-              </Link>
-              <Link
-                to="/profile"
-                className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-                  isProfile
-                    ? "bg-[#0B0D12] text-white"
-                    : "text-[#525866] hover:text-[#0B0D12] hover:bg-black/[0.04]"
-                }`}
-              >
-                {t("Profile", "资产")}
-              </Link>
-              <Link
-                to="/docs"
-                className={`px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-                  isDocs
-                    ? "bg-[#0B0D12] text-white"
-                    : "text-[#525866] hover:text-[#0B0D12] hover:bg-black/[0.04]"
-                }`}
-              >
-                {t("Docs", "文档")}
               </Link>
             </nav>
           </div>
@@ -402,6 +403,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {[
                   { label: t("Markets", "市场"), to: "/tokens" },
                   { label: t("Swap", "兑换"), to: "/swap" },
+                  { label: t("Add LP (Pools)", "添加流动性 (LP)"), to: "/pools" },
+                  { label: t("Tools", "链上工具箱"), to: "/tools" },
                   { label: t("MeridianX Vaults", "MeridianX 杠杆金库"), to: "/deepx" },
                   { label: t("Stake $MRDN", "质押 $MRDN"), to: "/stake" },
                   { label: t("Buyback & Burn", "回购与销毁"), to: "/burn" },

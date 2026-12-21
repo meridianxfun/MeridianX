@@ -66,6 +66,16 @@ export function Footer() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/pools" className="hover:text-[#0B0D12] transition">
+                    {t("Add Liquidity (LP)", "添加流动性 (LP)")}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/tools" className="hover:text-[#0B0D12] transition">
+                    {t("On-Chain Tools", "链上工具箱")}
+                  </Link>
+                </li>
+                <li>
                   <Link to="/deepx" className="hover:text-[#0B0D12] transition">
                     {t("MeridianX Vaults", "MeridianX 杠杆金库")}
                   </Link>
