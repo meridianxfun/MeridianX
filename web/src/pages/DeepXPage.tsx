@@ -342,7 +342,8 @@ export function DeepXPage() {
   const setAmountPct = (pct: number) => {
     const bal = mode === "mint" ? anchorBal : shareBal;
     if (bal <= 0) return;
-    const val = (bal * pct).toFixed(6).replace(/\.?0+$/, "");
+    const floored = Math.floor(bal * pct * 1e6) / 1e6;
+    const val = floored.toFixed(6).replace(/\.?0+$/, "");
     setAmount(val || "0");
   };
 
@@ -841,14 +842,22 @@ export function DeepXPage() {
                 </button>
               </div>
 
-              <a
-                href={`https://explorer.inkonchain.com/token/${activeVault.anchorToken}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
-              >
-                {activeAnchorTicker} <ExternalLink className="w-3 h-3" />
-              </a>
+              <div className="flex items-center gap-2.5">
+                <Link
+                  to="/swap"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 transition"
+                >
+                  Get {activeAnchorTicker}
+                </Link>
+                <a
+                  href={`https://explorer.inkonchain.com/token/${activeVault.anchorToken}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B0D12] hover:underline"
+                >
+                  {activeAnchorTicker} <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
             </div>
 
             <div className="rounded-2xl bg-[#F8F9FA] border border-[#E6E7EC] p-4 space-y-2.5">

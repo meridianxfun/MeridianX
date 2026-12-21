@@ -18,6 +18,7 @@ import { ANCHOR_TOKEN_ABI, DEEP_FACTORY_ABI, WETH_ABI } from "../config/abis";
 import { getChainById } from "../config/chains";
 import { getPairTicker, getAnchorDecimals } from "../config/stocks";
 import { StockBadge, TokenAvatar, formatUsd, formatCompact } from "../components/Brand";
+import { LAUNCHES_PAUSED, LAUNCHES_PAUSED_MESSAGE } from "../config/launchStatus";
 
 type FeeRoute = "holders" | "you" | "split" | "other";
 
@@ -36,7 +37,7 @@ const SUPPLY_PRESETS: Array<{ label: string; value: number }> = [
 
 const FEE_TIERS = [1, 2, 3, 5, 10]; // %
 
-function compressImageToDataUrl(file: File): Promise<string> {
+function renderHdImageDataUrl(file: File, size = 512): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Failed to read file"));
@@ -47,38 +48,44 @@ function compressImageToDataUrl(file: File): Promise<string> {
         const minDim = Math.min(img.width, img.height);
         const sx = (img.width - minDim) / 2;
         const sy = (img.height - minDim) / 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Canvas unavailable"));
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
 
-        // Keep on-chain data URI compact (<= 1,600 chars) so Ink launch gas stays low on all browsers (incl. Safari/iOS)
-        const attempts: Array<{ size: number; mime: string; quality: number }> = [
-          { size: 64, mime: "image/webp", quality: 0.65 },
-          { size: 64, mime: "image/jpeg", quality: 0.65 },
-          { size: 64, mime: "image/jpeg", quality: 0.48 },
-          { size: 48, mime: "image/jpeg", quality: 0.45 },
-          { size: 40, mime: "image/jpeg", quality: 0.35 },
-        ];
-
-        let best = "";
-        for (const a of attempts) {
-          const canvas = document.createElement("canvas");
-          canvas.width = a.size;
-          canvas.height = a.size;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) return reject(new Error("Canvas unavailable"));
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillRect(0, 0, a.size, a.size);
-          ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, a.size, a.size);
-          const out = canvas.toDataURL(a.mime, a.quality);
-          // Skip WebP if browser silently fell back to uncompressed PNG
-          if (a.mime === "image/webp" && !out.startsWith("data:image/webp")) continue;
-          best = out;
-          if (out.length <= 1600) return resolve(out);
+        // Prefer crisp WebP; fall back to high-quality JPEG on browsers without WebP encoding (e.g. older Safari)
+        const webp = canvas.toDataURL("image/webp", 0.9);
+        if (webp.startsWith("data:image/webp") && webp.length < 320_000) {
+          return resolve(webp);
         }
-        resolve(best);
+        const jpg = canvas.toDataURL("image/jpeg", 0.88);
+        resolve(jpg);
       };
       img.src = String(reader.result);
     };
     reader.readAsDataURL(file);
   });
+}
+
+async function uploadTokenImage(file: File): Promise<string> {
+  const hdDataUrl = await renderHdImageDataUrl(file, 512);
+  try {
+    const res = await fetch("/api/upload-image", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dataUrl: hdDataUrl }),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { url?: string };
+      if (json.url) return json.url;
+    }
+  } catch {}
+  // Fallback if API endpoint is unavailable (e.g. local dev)
+  return renderHdImageDataUrl(file, 96);
 }
 
 export function CreatePage() {
@@ -132,6 +139,7 @@ export function CreatePage() {
   const [initialBuy, setInitialBuy] = useState("");
   const [slippagePct, setSlippagePct] = useState(1);
   const [anchorBalance, setAnchorBalance] = useState<number>(0);
+  const [anchorBalanceRaw, setAnchorBalanceRaw] = useState<bigint>(0n);
 
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -155,6 +163,7 @@ export function CreatePage() {
   useEffect(() => {
     if (!address || !selectedAnchorObj?.address) {
       setAnchorBalance(0);
+      setAnchorBalanceRaw(0n);
       return;
     }
     let cancelled = false;
@@ -171,9 +180,15 @@ export function CreatePage() {
           const nativeBal = await publicClient.getBalance({ address });
           totalBal = bal + nativeBal;
         }
-        if (!cancelled) setAnchorBalance(Number(formatUnits(totalBal, anchorDecimals)));
+        if (!cancelled) {
+          setAnchorBalanceRaw(totalBal);
+          setAnchorBalance(Number(formatUnits(totalBal, anchorDecimals)));
+        }
       } catch {
-        if (!cancelled) setAnchorBalance(0);
+        if (!cancelled) {
+          setAnchorBalanceRaw(0n);
+          setAnchorBalance(0);
+        }
       }
     })();
     return () => {
@@ -183,15 +198,15 @@ export function CreatePage() {
 
   const handleFile = async (file: File | null) => {
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setError("Image must be under 2 MB.");
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image must be under 5 MB.");
       return;
     }
     setError(null);
     setImageUploading(true);
     try {
-      const dataUrl = await compressImageToDataUrl(file);
-      setImageURI(dataUrl);
+      const url = await uploadTokenImage(file);
+      setImageURI(url);
     } catch {
       setError("Could not process image file.");
     } finally {
@@ -260,8 +275,12 @@ export function CreatePage() {
   }, [firstBuyNum, feePct, supplyNum, virtualAnchorTokens, feeRoute]);
 
   const setBuyPct = (pct: number) => {
-    if (anchorBalance <= 0) return;
-    const val = (anchorBalance * pct).toFixed(6).replace(/\.?0+$/, "");
+    if (anchorBalanceRaw <= 0n) return;
+    const rawPart = pct >= 1 ? anchorBalanceRaw : (anchorBalanceRaw * BigInt(Math.round(pct * 10000))) / 10000n;
+    const fullStr = formatUnits(rawPart, anchorDecimals);
+    const [whole, frac = ""] = fullStr.split(".");
+    const truncFrac = frac.slice(0, 6).replace(/0+$/, "");
+    const val = truncFrac ? `${whole}.${truncFrac}` : whole;
     setInitialBuy(val || "0");
   };
 
@@ -281,6 +300,11 @@ export function CreatePage() {
     e.preventDefault();
     setError(null);
     setStatusMsg(null);
+
+    if (LAUNCHES_PAUSED) {
+      setError(LAUNCHES_PAUSED_MESSAGE);
+      return;
+    }
 
     if (!isConnected || !walletClient || !address) {
       setShowConnectModal(true);
@@ -363,20 +387,26 @@ export function CreatePage() {
         await switchChain(selectedChainId);
       }
 
-      const buyAmtWei = firstBuyNum > 0 ? parseUnits(String(initialBuy), anchorDecimals) : 0n;
-      const minOutWei =
-        estimatedFirstBuyTokens > 0
-          ? parseEther((estimatedFirstBuyTokens * ((100 - slippagePct) / 100)).toFixed(6))
-          : 0n;
+      let buyAmtWei = firstBuyNum > 0 ? parseUnits(String(initialBuy), anchorDecimals) : 0n;
+      // Pool creation + first buy happen atomically in the same tx (zero front-run risk),
+      // while V3 tickSpacing=200 shifts the starting tick by ~2-4% vs the UI preview estimate.
+      const minOutWei = 0n;
 
       if (buyAmtWei > 0n) {
         if (selectedAnchorObj.address.toLowerCase() === WETH_ADDR) {
-          const wethBal = await publicClient.readContract({
-            address: selectedAnchorObj.address,
-            abi: WETH_ABI,
-            functionName: "balanceOf",
-            args: [address],
-          });
+          const [wethBal, nativeBal] = await Promise.all([
+            publicClient.readContract({
+              address: selectedAnchorObj.address,
+              abi: WETH_ABI,
+              functionName: "balanceOf",
+              args: [address],
+            }),
+            publicClient.getBalance({ address }),
+          ]);
+          const totalEthBal = wethBal + nativeBal;
+          if (buyAmtWei > totalEthBal) {
+            throw new Error(`Insufficient ETH balance (wallet has ${Number(formatUnits(totalEthBal, 18)).toFixed(5)} ETH).`);
+          }
           if (wethBal < buyAmtWei) {
             const wrapNeeded = buyAmtWei - wethBal;
             setStatusMsg(`Wrapping ${Number(formatUnits(wrapNeeded, 18)).toFixed(5)} native ETH → WETH...`);
@@ -389,6 +419,22 @@ export function CreatePage() {
               account: walletClient.account!,
             });
             await publicClient.waitForTransactionReceipt({ hash: wrapHash });
+          }
+        } else {
+          const liveBal = await publicClient.readContract({
+            address: selectedAnchorObj.address,
+            abi: ANCHOR_TOKEN_ABI,
+            functionName: "balanceOf",
+            args: [address],
+          });
+          if (buyAmtWei > liveBal) {
+            if (liveBal > 0n && buyAmtWei - liveBal <= liveBal / 500n) {
+              buyAmtWei = liveBal;
+            } else {
+              throw new Error(
+                `Insufficient ${pairTicker} balance (wallet has ${Number(formatUnits(liveBal, anchorDecimals)).toFixed(6).replace(/\.?0+$/, "")} ${pairTicker}).`
+              );
+            }
           }
         }
         const allowance = await publicClient.readContract({
@@ -478,6 +524,16 @@ export function CreatePage() {
         } catch {}
       }
 
+      if (newTokenAddr) {
+        // Auto-verify child DeepToken source code on Ink Blockscout in the background
+        fetch("/api/verify-token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address: newTokenAddr }),
+          keepalive: true,
+        }).catch(() => {});
+      }
+
       await refresh();
       if (newTokenAddr) {
         navigate(`/tokens/${newTokenAddr}`);
@@ -485,6 +541,7 @@ export function CreatePage() {
         navigate("/tokens");
       }
     } catch (e: any) {
+      setStatusMsg(null);
       setError(e?.shortMessage || e?.message || "Launch transaction failed");
     } finally {
       setSubmitting(false);
@@ -506,6 +563,25 @@ export function CreatePage() {
           One transaction creates the token and seeds its xStock-anchored pool with the whole supply, locked for good.
         </p>
       </header>
+
+      {LAUNCHES_PAUSED && (
+        <div className="rounded-2xl bg-amber-50/90 border border-amber-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="mt-1 w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+            <div className="space-y-0.5">
+              <div className="text-sm font-semibold text-amber-950">
+                Launches paused — Testing phase
+              </div>
+              <p className="text-xs text-amber-800 leading-relaxed">
+                {LAUNCHES_PAUSED_MESSAGE}
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center px-3 py-1 rounded-full bg-amber-100 border border-amber-300/70 text-[11px] font-mono font-semibold text-amber-900 self-start sm:self-center shrink-0">
+            SOON
+          </span>
+        </div>
+      )}
 
       <form onSubmit={handleLaunch} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left 5-Step Montra Flow */}
@@ -1134,7 +1210,15 @@ export function CreatePage() {
               </div>
             </dl>
 
-            {isConnected ? (
+            {LAUNCHES_PAUSED ? (
+              <button
+                type="button"
+                disabled
+                className="w-full py-3.5 rounded-full text-xs font-semibold bg-[#E6E7EC] text-[#6B7280] cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                Launches paused · Coming soon
+              </button>
+            ) : isConnected ? (
               <button
                 type="submit"
                 disabled={submitting}

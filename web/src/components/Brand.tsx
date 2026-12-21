@@ -1,4 +1,42 @@
+import { BadgeCheck } from "lucide-react";
 import { getStockMeta } from "../config/stocks";
+
+export const OFFICIAL_TOKEN_ADDRESSES = new Set<string>([
+  "0xe7d95af2a587407fcefc732c8755c3a693bf37e6", // $MRDN — Official MERIDIAN Token
+]);
+
+export function isOfficialToken(address?: string | null): boolean {
+  if (!address) return false;
+  return OFFICIAL_TOKEN_ADDRESSES.has(address.toLowerCase());
+}
+
+export function OfficialTokenBadge({
+  compact = false,
+  className = "",
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
+  if (compact) {
+    return (
+      <span
+        title="Official MERIDIAN Token"
+        className={`inline-flex items-center shrink-0 ${className}`}
+      >
+        <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 fill-emerald-50" />
+      </span>
+    );
+  }
+  return (
+    <span
+      title="Official MERIDIAN Ecosystem Token"
+      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0B0D12] text-white text-[10px] font-semibold tracking-wide shadow-2xs shrink-0 ${className}`}
+    >
+      <BadgeCheck className="w-3 h-3 text-emerald-400 shrink-0" />
+      Official
+    </span>
+  );
+}
 
 const TOKEN_LOCAL_IMAGES: Record<string, string> = {
   AI: "/images/token-ai.webp",
@@ -64,7 +102,7 @@ export function StockBadge({
             src={meta.logo}
             alt={meta.name}
             className={`w-full h-full ${meta.logoPad ? "object-contain p-1" : "object-cover"}`}
-            loading="lazy"
+            decoding="async"
           />
         ) : (
           meta.symbol.slice(0, 3)
@@ -102,7 +140,7 @@ export function TokenAvatar({
   if (src) {
     return (
       <div className={`${dims} rounded-2xl overflow-hidden ring-1 ring-black/10 bg-[#0B0D12] shrink-0 shadow-sm`}>
-        <img src={src} alt={symbol} className="w-full h-full object-cover" loading="lazy" />
+        <img src={src} alt={symbol} className="w-full h-full object-cover" decoding="async" />
       </div>
     );
   }

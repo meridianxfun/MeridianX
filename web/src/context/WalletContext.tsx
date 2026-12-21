@@ -26,6 +26,8 @@ interface PrivyBridgeState {
   login: () => void;
   logout: () => Promise<void>;
   switchChain: (targetChainId: number) => Promise<void>;
+  hasEmbeddedWallet: boolean;
+  exportWallet: () => Promise<void>;
 }
 
 interface WalletContextValue {
@@ -46,6 +48,8 @@ interface WalletContextValue {
   privyAuthenticated: boolean;
   privyUserLabel: string | null;
   loginWithPrivy: () => void;
+  hasEmbeddedWallet: boolean;
+  exportWallet: () => Promise<void>;
 }
 
 const WalletContext = createContext<WalletContextValue | null>(null);
@@ -287,6 +291,8 @@ function WalletProviderInner({
         privyAuthenticated: Boolean(privyState?.authenticated),
         privyUserLabel: privyState?.userLabel ?? null,
         loginWithPrivy,
+        hasEmbeddedWallet: Boolean(privyState?.hasEmbeddedWallet),
+        exportWallet: privyState?.exportWallet ?? (async () => {}),
       }}
     >
       {children}
@@ -295,7 +301,7 @@ function WalletProviderInner({
 }
 
 function PrivyWalletBridge({ children }: { children: React.ReactNode }) {
-  const { ready, authenticated, user, login, logout } = usePrivy();
+  const { ready, authenticated, user, login, logout, exportWallet } = usePrivy();
   const { wallets } = useWallets();
   const [provider, setProvider] = useState<any>(null);
   const [walletChainId, setWalletChainId] = useState<number | null>(null);
@@ -360,6 +366,16 @@ function PrivyWalletBridge({ children }: { children: React.ReactNode }) {
     [activePrivyWallet]
   );
 
+  const hasEmbeddedWallet = useMemo(
+    () => Boolean(authenticated && wallets.some((w) => w.walletClientType === "privy")),
+    [authenticated, wallets]
+  );
+
+  const handleExportWallet = useCallback(async () => {
+    if (!hasEmbeddedWallet) return;
+    await exportWallet();
+  }, [hasEmbeddedWallet, exportWallet]);
+
   const bridgeState = useMemo<PrivyBridgeState>(
     () => ({
       ready,
@@ -371,8 +387,10 @@ function PrivyWalletBridge({ children }: { children: React.ReactNode }) {
       login,
       logout,
       switchChain: switchPrivyChain,
+      hasEmbeddedWallet,
+      exportWallet: handleExportWallet,
     }),
-    [ready, authenticated, userLabel, activePrivyWallet?.address, provider, walletChainId, login, logout, switchPrivyChain]
+    [ready, authenticated, userLabel, activePrivyWallet?.address, provider, walletChainId, login, logout, switchPrivyChain, hasEmbeddedWallet, handleExportWallet]
   );
 
   return <WalletProviderInner privyState={bridgeState}>{children}</WalletProviderInner>;

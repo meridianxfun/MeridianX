@@ -22,8 +22,9 @@ import {
 } from "../config/abis";
 import { getExplorerUrl } from "../config/chains";
 import { getStockMeta, getPairTicker, getAnchorDecimals } from "../config/stocks";
-import { StockBadge, TokenAvatar, formatUsd, formatCompact, shortAddr } from "../components/Brand";
+import { StockBadge, TokenAvatar, OfficialTokenBadge, isOfficialToken, formatUsd, formatCompact, shortAddr } from "../components/Brand";
 import { TokenChart } from "../components/TokenChart";
+import { ShareCardModal } from "../components/ShareCardModal";
 
 interface SwapEventItem {
   txHash: string;
@@ -85,12 +86,15 @@ export function TokenDetailPage() {
   const [quoteOutWei, setQuoteOutWei] = useState<bigint>(0n);
   const [anchorBal, setAnchorBal] = useState<number>(0);
   const [tokenBal, setTokenBal] = useState<number>(0);
+  const [shareCardOpen, setShareCardOpen] = useState(false);
   const [poolAnchorBal, setPoolAnchorBal] = useState<number>(0);
   const [poolTokenBal, setPoolTokenBal] = useState<number>(0);
   const [swapLogs, setSwapLogs] = useState<SwapEventItem[]>([]);
   const [holders, setHolders] = useState<HolderItem[]>([]);
   const [activityTab, setActivityTab] = useState<"trades" | "holders">("trades");
   const [busy, setBusy] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [retryDoneFor, setRetryDoneFor] = useState<string>("");
   const [cycling, setCycling] = useState(false);
   const [txMsg, setTxMsg] = useState<string | null>(null);
   const [txErr, setTxErr] = useState<string | null>(null);
@@ -334,12 +338,34 @@ export function TokenDetailPage() {
     return {} as Record<string, string>;
   }, [token?.socials]);
 
+  useEffect(() => {
+    const key = (tokenParam || "").toLowerCase();
+    if (!key || token || retryDoneFor === key) return;
+    let cancelled = false;
+    setRetrying(true);
+    (async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (cancelled) return;
+        await refresh();
+        if (cancelled) return;
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 1500));
+      }
+      if (!cancelled) {
+        setRetryDoneFor(key);
+        setRetrying(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [tokenParam, token, retryDoneFor, refresh]);
+
   if (!token) {
-    if (loading) {
+    if (loading || retrying || (tokenParam && retryDoneFor !== tokenParam.toLowerCase())) {
       return (
         <main className="w-full max-w-3xl mx-auto px-4 pt-20 text-center space-y-3">
           <Loader2 className="w-6 h-6 animate-spin text-emerald-600 mx-auto" />
-          <p className="text-sm text-[#525866]">Loading token from Ink Mainnet...</p>
+          <p className="text-sm text-[#525866]">Syncing token from Ink Mainnet...</p>
         </main>
       );
     }
@@ -366,7 +392,8 @@ export function TokenDetailPage() {
   const setAmountPct = (pct: number) => {
     const bal = side === "buy" ? anchorBal : tokenBal;
     if (bal <= 0) return;
-    const val = (bal * pct).toFixed(6).replace(/\.?0+$/, "");
+    const floored = Math.floor(bal * pct * 1e6) / 1e6;
+    const val = floored.toFixed(6).replace(/\.?0+$/, "");
     setAmount(val || "0");
   };
 
@@ -504,7 +531,7 @@ export function TokenDetailPage() {
   };
 
   const pairTicker = getPairTicker(token.anchorSymbol);
-  const anchorPriceUsd = getStockMeta(token.anchorSymbol).priceUsd;
+  const anchorPriceUsd = token.anchorPriceUsd || getStockMeta(token.anchorSymbol).priceUsd;
   const displayHeadline = formatUsd(token.fdvUsd);
 
   return (
@@ -530,6 +557,13 @@ export function TokenDetailPage() {
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShareCardOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B0D12] text-white font-semibold hover:bg-[#1F2430] transition"
+          >
+            PnL Card
+          </button>
           <button
             type="button"
             onClick={() => copyText("share", window.location.href)}
@@ -587,6 +621,7 @@ export function TokenDetailPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold text-[#0B0D12]">${token.symbol}</h1>
+              {isOfficialToken(token.address) && <OfficialTokenBadge />}
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700">
                 <Lock className="w-3 h-3" />
                 Permanent ticker
@@ -710,6 +745,7 @@ export function TokenDetailPage() {
           volume24hUsd={swapLogs.reduce((acc, s) => acc + s.anchorAmount * anchorPriceUsd, 0)}
           tradeCount={swapLogs.length}
           swapLogs={swapLogs}
+          poolAddress={token.pool}
         />
 
         {/* Live On-Chain Swap */}
@@ -1065,6 +1101,13 @@ export function TokenDetailPage() {
           </div>
         </section>
       </div>
+      {shareCardOpen && (
+        <ShareCardModal
+          token={token}
+          userBalance={tokenBal}
+          onClose={() => setShareCardOpen(false)}
+        />
+      )}
     </main>
   );
 }

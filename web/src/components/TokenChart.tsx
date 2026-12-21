@@ -2,12 +2,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createChart,
   CandlestickSeries,
+  AreaSeries,
   HistogramSeries,
   ColorType,
   CrosshairMode,
+  LineStyle,
   type UTCTimestamp,
   type IChartApi,
 } from "lightweight-charts";
+import {
+  BarChart3,
+  TrendingUp,
+  Maximize2,
+  Minimize2,
+  ExternalLink,
+  RotateCcw,
+} from "lucide-react";
 import { StockBadge, formatUsd } from "./Brand";
 
 export interface ChartSwapLog {
@@ -20,7 +30,9 @@ export interface ChartSwapLog {
   timestamp: number;
 }
 
-type CandleInterval = "1m" | "5m" | "15m" | "1h" | "4h";
+type CandleInterval = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
+type ChartStyle = "candles" | "area";
+type ChartEngine = "native" | "dexscreener";
 
 const INTERVAL_SECONDS: Record<CandleInterval, number> = {
   "1m": 60,
@@ -28,6 +40,7 @@ const INTERVAL_SECONDS: Record<CandleInterval, number> = {
   "15m": 900,
   "1h": 3600,
   "4h": 14400,
+  "1d": 86400,
 };
 
 interface TokenChartProps {
@@ -41,6 +54,7 @@ interface TokenChartProps {
   volume24hUsd: number;
   tradeCount: number;
   swapLogs: ChartSwapLog[];
+  poolAddress?: string;
 }
 
 interface OhlcPoint {
@@ -50,9 +64,15 @@ interface OhlcPoint {
   low: number;
   close: number;
   volume: number;
+  trades: number;
 }
 
-function formatAxisVal(val: number, mode: "mcap" | "price", inAnchor: boolean, pairTicker: string): string {
+function formatAxisVal(
+  val: number,
+  mode: "mcap" | "price",
+  inAnchor: boolean,
+  pairTicker: string
+): string {
   if (!Number.isFinite(val)) return "0";
   if (mode === "mcap") {
     if (inAnchor) {
@@ -60,15 +80,30 @@ function formatAxisVal(val: number, mode: "mcap" | "price", inAnchor: boolean, p
       if (val >= 1_000) return `${(val / 1_000).toFixed(2)}K ${pairTicker}`;
       return `${val.toFixed(3)} ${pairTicker}`;
     }
+    if (val >= 1_000_000) return `$${(val / 1_000_000).toFixed(2)}M`;
+    if (val >= 100_000) return `$${(val / 1_000).toFixed(1)}K`;
+    if (val >= 1_000) return `$${Math.round(val).toLocaleString("en-US")}`;
     return formatUsd(val);
   }
   const prefix = inAnchor ? "" : "$";
   const suffix = inAnchor ? ` ${pairTicker}` : "";
   if (val === 0) return `${prefix}0${suffix}`;
-  if (val < 0.000001) return `${prefix}${val.toExponential(2)}${suffix}`;
-  if (val < 0.01) return `${prefix}${val.toFixed(8)}${suffix}`;
-  if (val < 1) return `${prefix}${val.toFixed(5)}${suffix}`;
+  if (val < 0.0000001) return `${prefix}${val.toExponential(2)}${suffix}`;
+  if (val < 0.0001) return `${prefix}${val.toFixed(8)}${suffix}`;
+  if (val < 0.01) return `${prefix}${val.toFixed(6)}${suffix}`;
+  if (val < 1) return `${prefix}${val.toFixed(4)}${suffix}`;
   return `${prefix}${val.toFixed(3)}${suffix}`;
+}
+
+function formatBarTime(ts: number): string {
+  const d = new Date(ts * 1000);
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 }
 
 export function TokenChart({
@@ -82,13 +117,17 @@ export function TokenChart({
   volume24hUsd,
   tradeCount,
   swapLogs,
+  poolAddress,
 }: TokenChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
 
-  const [interval, setInterval] = useState<CandleInterval>("5m");
+  const [engine, setEngine] = useState<ChartEngine>(poolAddress ? "dexscreener" : "native");
+  const [chartStyle, setChartStyle] = useState<ChartStyle>("candles");
+  const [interval, setInterval] = useState<CandleInterval>("15m");
   const [mode, setMode] = useState<"mcap" | "price">("mcap");
   const [inAnchor, setInAnchor] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [hovered, setHovered] = useState<OhlcPoint | null>(null);
 
   const candles = useMemo<OhlcPoint[]>(() => {
@@ -96,88 +135,120 @@ export function TokenChart({
     const mult = (mode === "mcap" ? totalSupply : 1) * (inAnchor ? 1 : anchorPriceUsd);
     const currentVal = Math.max(currentSpotAnchor * mult, 1e-12);
     const nowSec = Math.floor(Date.now() / 1000);
-    const launchSec = createdAt > 0 ? createdAt : nowSec - step * 12;
+    const nowBucket = Math.floor(nowSec / step) * step;
 
     const sorted = [...swapLogs].sort((a, b) => a.timestamp - b.timestamp);
-    const buckets = new Map<number, OhlcPoint>();
 
-    let prevClose = sorted.length > 0 ? Math.max(sorted[0].spotPriceAnchor * mult, 1e-12) : currentVal;
-
-    // Seed launch candle if no swaps at launch bucket
-    const launchBucket = Math.floor(launchSec / step) * step;
-    if (sorted.length === 0) {
-      const endBucket = Math.floor(nowSec / step) * step;
-      const startBucket = Math.max(launchBucket, endBucket - step * 24);
-      for (let t = startBucket; t <= endBucket; t += step) {
-        buckets.set(t, {
-          time: t as UTCTimestamp,
-          open: currentVal,
-          high: currentVal,
-          low: currentVal,
-          close: currentVal,
-          volume: 0,
-        });
-      }
-      return Array.from(buckets.values()).sort((a, b) => a.time - b.time);
-    }
-
+    // Group swaps into discrete time buckets first
+    const swapBuckets = new Map<number, ChartSwapLog[]>();
     for (const s of sorted) {
       const b = Math.floor(s.timestamp / step) * step;
-      const val = Math.max(s.spotPriceAnchor * mult, 1e-12);
-      const vol = inAnchor ? s.anchorAmount : s.anchorAmount * anchorPriceUsd;
-      const existing = buckets.get(b);
-      if (!existing) {
-        buckets.set(b, {
-          time: b as UTCTimestamp,
-          open: prevClose,
-          high: Math.max(prevClose, val),
-          low: Math.min(prevClose, val),
-          close: val,
-          volume: vol,
-        });
+      const list = swapBuckets.get(b);
+      if (list) list.push(s);
+      else swapBuckets.set(b, [s]);
+    }
+
+    const minVisibleBars = 42;
+    const maxTotalBars = 180;
+
+    const earliestSwapBucket =
+      sorted.length > 0 ? Math.floor(sorted[0].timestamp / step) * step : nowBucket;
+    const launchBucket =
+      createdAt > 0 ? Math.floor(createdAt / step) * step : nowBucket - step * minVisibleBars;
+
+    const desiredStart = Math.min(
+      earliestSwapBucket,
+      launchBucket,
+      nowBucket - step * minVisibleBars
+    );
+    const startBucket = Math.max(desiredStart, nowBucket - step * maxTotalBars);
+
+    // Determine opening baseline before startBucket
+    let prevClose = currentVal;
+    if (sorted.length > 0) {
+      const priorSwaps = sorted.filter((s) => s.timestamp < startBucket);
+      if (priorSwaps.length > 0) {
+        prevClose = Math.max(priorSwaps[priorSwaps.length - 1].spotPriceAnchor * mult, 1e-12);
       } else {
-        existing.high = Math.max(existing.high, val);
-        existing.low = Math.min(existing.low, val);
-        existing.close = val;
-        existing.volume += vol;
+        // Use opening baseline (~$4,000 MCAP or first swap price)
+        prevClose = Math.max(sorted[0].spotPriceAnchor * mult, 1e-12);
       }
-      prevClose = val;
     }
 
-    // Ensure current live bucket is plotted
-    const nowBucket = Math.floor(nowSec / step) * step;
-    const lastExisting = buckets.get(nowBucket);
-    if (!lastExisting) {
-      buckets.set(nowBucket, {
-        time: nowBucket as UTCTimestamp,
-        open: prevClose,
-        high: Math.max(prevClose, currentVal),
-        low: Math.min(prevClose, currentVal),
-        close: currentVal,
-        volume: 0,
-      });
-    } else {
-      lastExisting.high = Math.max(lastExisting.high, currentVal);
-      lastExisting.low = Math.min(lastExisting.low, currentVal);
-      lastExisting.close = currentVal;
+    const result: OhlcPoint[] = [];
+    for (let t = startBucket; t <= nowBucket; t += step) {
+      const list = swapBuckets.get(t);
+      if (list && list.length > 0) {
+        const open = prevClose;
+        let high = open;
+        let low = open;
+        let close = open;
+        let volume = 0;
+        for (const s of list) {
+          const val = Math.max(s.spotPriceAnchor * mult, 1e-12);
+          high = Math.max(high, val);
+          low = Math.min(low, val);
+          close = val;
+          volume += inAnchor ? s.anchorAmount : s.anchorAmount * anchorPriceUsd;
+        }
+        // Align final bucket with live on-chain spot
+        if (t === nowBucket) {
+          high = Math.max(high, currentVal);
+          low = Math.min(low, currentVal);
+          close = currentVal;
+        }
+        result.push({
+          time: t as UTCTimestamp,
+          open,
+          high,
+          low,
+          close,
+          volume,
+          trades: list.length,
+        });
+        prevClose = close;
+      } else {
+        const close = t === nowBucket ? currentVal : prevClose;
+        result.push({
+          time: t as UTCTimestamp,
+          open: prevClose,
+          high: Math.max(prevClose, close),
+          low: Math.min(prevClose, close),
+          close,
+          volume: 0,
+          trades: 0,
+        });
+        prevClose = close;
+      }
     }
 
-    return Array.from(buckets.values()).sort((a, b) => a.time - b.time);
+    return result;
   }, [swapLogs, interval, mode, inAnchor, anchorPriceUsd, totalSupply, currentSpotAnchor, createdAt]);
 
-  const activePoint = hovered ?? candles[candles.length - 1] ?? null;
-  const pctChange =
+  const latestPoint = candles[candles.length - 1] ?? null;
+  const firstPoint = candles[0] ?? null;
+  const activePoint = hovered ?? latestPoint;
+
+  const overallChangePct =
+    firstPoint && latestPoint && firstPoint.open > 0
+      ? ((latestPoint.close - firstPoint.open) / firstPoint.open) * 100
+      : 0;
+
+  const barChangePct =
     activePoint && activePoint.open > 0
       ? ((activePoint.close - activePoint.open) / activePoint.open) * 100
       : 0;
 
+  const chartHeight = expanded ? 560 : 440;
+
   useEffect(() => {
+    if (engine !== "native") return;
     const el = containerRef.current;
     if (!el) return;
 
     const chart = createChart(el, {
       width: el.clientWidth,
-      height: 320,
+      height: chartHeight,
       layout: {
         background: { type: ColorType.Solid, color: "#FFFFFF" },
         textColor: "#6B7280",
@@ -186,66 +257,112 @@ export function TokenChart({
         attributionLogo: false,
       },
       grid: {
-        vertLines: { color: "#F1F3F6" },
-        horzLines: { color: "#F1F3F6" },
+        vertLines: { color: "#F3F4F6", style: LineStyle.Solid },
+        horzLines: { color: "#F3F4F6", style: LineStyle.Solid },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#9CA3AF", width: 1, style: 3, labelBackgroundColor: "#0B0D12" },
-        horzLine: { color: "#9CA3AF", width: 1, style: 3, labelBackgroundColor: "#0B0D12" },
+        vertLine: {
+          color: "#94A3B8",
+          width: 1,
+          style: LineStyle.Dashed,
+          labelBackgroundColor: "#0B0D12",
+        },
+        horzLine: {
+          color: "#94A3B8",
+          width: 1,
+          style: LineStyle.Dashed,
+          labelBackgroundColor: "#0B0D12",
+        },
       },
       rightPriceScale: {
         borderColor: "#E6E7EC",
-        scaleMargins: { top: 0.12, bottom: 0.24 },
+        scaleMargins: { top: 0.14, bottom: 0.22 },
+        entireTextOnly: true,
       },
       timeScale: {
         borderColor: "#E6E7EC",
         timeVisible: true,
         secondsVisible: false,
-        rightOffset: 4,
-        barSpacing: 12,
+        rightOffset: 6,
+        barSpacing: 10,
+        minBarSpacing: 4,
       },
     });
     chartRef.current = chart;
 
-    const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: "#059669",
-      downColor: "#DC2626",
-      borderUpColor: "#059669",
-      borderDownColor: "#DC2626",
-      wickUpColor: "#059669",
-      wickDownColor: "#DC2626",
-      priceFormat: {
-        type: "custom",
-        minMove: mode === "mcap" ? 0.01 : 0.00000001,
-        formatter: (price: number) => formatAxisVal(price, mode, inAnchor, pairTicker),
-      },
-    });
+    const priceFormat = {
+      type: "custom" as const,
+      minMove: mode === "mcap" ? 0.01 : 0.00000001,
+      formatter: (price: number) => formatAxisVal(price, mode, inAnchor, pairTicker),
+    };
+
+    if (chartStyle === "candles") {
+      const candleSeries = chart.addSeries(CandlestickSeries, {
+        upColor: "#10B981",
+        downColor: "#EF4444",
+        borderUpColor: "#059669",
+        borderDownColor: "#DC2626",
+        wickUpColor: "#059669",
+        wickDownColor: "#DC2626",
+        priceLineVisible: true,
+        priceLineColor: overallChangePct >= 0 ? "#059669" : "#DC2626",
+        priceLineStyle: LineStyle.Dashed,
+        priceLineWidth: 1,
+        priceFormat,
+      });
+
+      candleSeries.setData(
+        candles.map((c) => ({
+          time: c.time,
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+        }))
+      );
+    } else {
+      const isUp = overallChangePct >= 0;
+      const areaSeries = chart.addSeries(AreaSeries, {
+        lineColor: isUp ? "#059669" : "#DC2626",
+        lineWidth: 2,
+        topColor: isUp ? "rgba(16, 185, 129, 0.26)" : "rgba(239, 68, 68, 0.22)",
+        bottomColor: isUp ? "rgba(16, 185, 129, 0.0)" : "rgba(239, 68, 68, 0.0)",
+        crosshairMarkerVisible: true,
+        crosshairMarkerRadius: 4,
+        crosshairMarkerBorderColor: "#FFFFFF",
+        crosshairMarkerBackgroundColor: isUp ? "#059669" : "#DC2626",
+        priceLineVisible: true,
+        priceLineColor: isUp ? "#059669" : "#DC2626",
+        priceLineStyle: LineStyle.Dashed,
+        priceLineWidth: 1,
+        priceFormat,
+      });
+
+      areaSeries.setData(
+        candles.map((c) => ({
+          time: c.time,
+          value: c.close,
+        }))
+      );
+    }
 
     const volumeSeries = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
       priceScaleId: "vol",
+      priceLineVisible: false,
+      lastValueVisible: false,
     });
 
     chart.priceScale("vol").applyOptions({
       scaleMargins: { top: 0.82, bottom: 0 },
     });
 
-    candleSeries.setData(
-      candles.map((c) => ({
-        time: c.time,
-        open: c.open,
-        high: c.high,
-        low: c.low,
-        close: c.close,
-      }))
-    );
-
     volumeSeries.setData(
       candles.map((c) => ({
         time: c.time,
         value: c.volume,
-        color: c.close >= c.open ? "rgba(5, 150, 105, 0.28)" : "rgba(220, 38, 38, 0.26)",
+        color: c.close >= c.open ? "rgba(16, 185, 129, 0.30)" : "rgba(239, 68, 68, 0.28)",
       }))
     );
 
@@ -275,64 +392,191 @@ export function TokenChart({
       chart.remove();
       chartRef.current = null;
     };
-  }, [candles, mode, inAnchor, pairTicker]);
+  }, [engine, chartStyle, candles, mode, inAnchor, pairTicker, chartHeight, overallChangePct]);
+
+  const dexEmbedUrl = poolAddress
+    ? `https://dexscreener.com/ink/${poolAddress}?embed=1&loadChartSettings=0&trades=0&tabs=0&info=0&chartLeftToolbar=0&chartTheme=light&theme=light&chartStyle=${
+        chartStyle === "candles" ? "1" : "3"
+      }&chartType=${mode === "mcap" ? "mc" : "usd"}&interval=15`
+    : null;
 
   return (
-    <section className="lg:col-span-3 swiss-card rounded-3xl p-5 flex flex-col justify-between">
-      {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F0F1F4]">
-        <div className="flex items-center gap-1.5">
-          <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#F3F4F6]">
-            {(["1m", "5m", "15m", "1h", "4h"] as CandleInterval[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setInterval(k)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono transition ${
-                  interval === k ? "bg-white text-[#0B0D12] shadow-2xs" : "text-[#6B7280] hover:text-[#0B0D12]"
+    <section
+      className={`${
+        expanded ? "lg:col-span-5" : "lg:col-span-3"
+      } swiss-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all`}
+    >
+      {/* Header: Live Value + Engine / Style Switches */}
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#F0F1F4]">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+              ${symbol} / {pairTicker}
+            </span>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              {mode === "mcap" ? "Market Cap" : "Spot Price"}
+            </span>
+          </div>
+          {latestPoint && (
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl sm:text-2xl font-bold font-mono tracking-tight text-[#0B0D12]">
+                {formatAxisVal(latestPoint.close, mode, inAnchor, pairTicker)}
+              </span>
+              <span
+                className={`text-xs font-mono font-semibold px-2 py-0.5 rounded-full ${
+                  overallChangePct >= 0
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-red-50 text-red-600"
                 }`}
               >
-                {k}
-              </button>
-            ))}
-          </div>
-
-          <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#F3F4F6]">
-            {(["mcap", "price"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMode(m)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold uppercase transition ${
-                  mode === m ? "bg-white text-[#0B0D12] shadow-2xs" : "text-[#6B7280] hover:text-[#0B0D12]"
-                }`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
+                {overallChangePct >= 0 ? "+" : ""}
+                {overallChangePct.toFixed(2)}%
+              </span>
+            </div>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setInAnchor((v) => !v)}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition ${
-            inAnchor
-              ? "bg-emerald-50 border-emerald-300 text-emerald-800"
-              : "bg-white border-[#E2E4EA] text-[#525866] hover:text-[#0B0D12]"
-          }`}
-        >
-          <StockBadge symbol={anchorSymbol} size="xs" />
-          {inAnchor ? pairTicker : "USD"}
-        </button>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Engine Toggle: TradingView (DexScreener) vs Native */}
+          {poolAddress && (
+            <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#F3F4F6]">
+              <button
+                type="button"
+                onClick={() => setEngine("dexscreener")}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                  engine === "dexscreener"
+                    ? "bg-white text-[#0B0D12] shadow-2xs"
+                    : "text-[#6B7280] hover:text-[#0B0D12]"
+                }`}
+              >
+                TradingView
+              </button>
+              <button
+                type="button"
+                onClick={() => setEngine("native")}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                  engine === "native"
+                    ? "bg-white text-[#0B0D12] shadow-2xs"
+                    : "text-[#6B7280] hover:text-[#0B0D12]"
+                }`}
+              >
+                Native
+              </button>
+            </div>
+          )}
+
+          {/* Chart Style: Candles vs Area */}
+          {engine === "native" && (
+            <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#F3F4F6]">
+              <button
+                type="button"
+                title="Candlestick"
+                onClick={() => setChartStyle("candles")}
+                className={`p-1.5 rounded-lg transition ${
+                  chartStyle === "candles"
+                    ? "bg-white text-[#0B0D12] shadow-2xs"
+                    : "text-[#6B7280] hover:text-[#0B0D12]"
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                title="Area / Line"
+                onClick={() => setChartStyle("area")}
+                className={`p-1.5 rounded-lg transition ${
+                  chartStyle === "area"
+                    ? "bg-white text-[#0B0D12] shadow-2xs"
+                    : "text-[#6B7280] hover:text-[#0B0D12]"
+                }`}
+              >
+                <TrendingUp className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Expand / Collapse */}
+          <button
+            type="button"
+            title={expanded ? "Collapse chart" : "Expand chart"}
+            onClick={() => setExpanded((v) => !v)}
+            className="hidden lg:inline-flex items-center justify-center p-2 rounded-xl bg-[#F3F4F6] text-[#525866] hover:text-[#0B0D12] transition"
+          >
+            {expanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+          </button>
+        </div>
       </div>
 
-      {/* Live OHLCV Legend Bar */}
-      {activePoint && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-[11px] font-mono text-[#6B7280]">
-          <span className="font-semibold text-[#0B0D12]">
-            ${symbol}/{pairTicker}
-          </span>
+      {/* Controls Toolbar (Native Mode) */}
+      {engine === "native" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 py-2.5 border-b border-[#F5F6F8]">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#F3F4F6]">
+              {(["1m", "5m", "15m", "1h", "4h", "1d"] as CandleInterval[]).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setInterval(k)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-semibold font-mono transition ${
+                    interval === k
+                      ? "bg-white text-[#0B0D12] shadow-2xs"
+                      : "text-[#6B7280] hover:text-[#0B0D12]"
+                  }`}
+                >
+                  {k.toUpperCase()}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#F3F4F6]">
+              {(["mcap", "price"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMode(m)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold uppercase transition ${
+                    mode === m
+                      ? "bg-white text-[#0B0D12] shadow-2xs"
+                      : "text-[#6B7280] hover:text-[#0B0D12]"
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setInAnchor((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition ${
+                inAnchor
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                  : "bg-white border-[#E2E4EA] text-[#525866] hover:text-[#0B0D12]"
+              }`}
+            >
+              <StockBadge symbol={anchorSymbol} size="xs" />
+              {inAnchor ? pairTicker : "USD"}
+            </button>
+
+            <button
+              type="button"
+              title="Reset zoom"
+              onClick={() => chartRef.current?.timeScale().fitContent()}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white border border-[#E2E4EA] text-[#525866] hover:text-[#0B0D12] transition"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Fit
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Live OHLCV Legend Strip (Native Mode) */}
+      {engine === "native" && activePoint && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[11px] font-mono text-[#6B7280]">
+          <span className="text-[#8A909E]">{formatBarTime(Number(activePoint.time))}</span>
           <span>
             O <strong className="text-[#0B0D12]">{formatAxisVal(activePoint.open, mode, inAnchor, pairTicker)}</strong>
           </span>
@@ -345,33 +589,71 @@ export function TokenChart({
           <span>
             C <strong className="text-[#0B0D12]">{formatAxisVal(activePoint.close, mode, inAnchor, pairTicker)}</strong>
           </span>
-          <span className={pctChange >= 0 ? "text-emerald-600 font-semibold" : "text-red-600 font-semibold"}>
-            {pctChange >= 0 ? "+" : ""}
-            {pctChange.toFixed(2)}%
+          <span className={barChangePct >= 0 ? "text-emerald-600 font-semibold" : "text-red-600 font-semibold"}>
+            {barChangePct >= 0 ? "+" : ""}
+            {barChangePct.toFixed(2)}%
           </span>
+          {activePoint.volume > 0 && (
+            <span>
+              Vol{" "}
+              <strong className="text-[#0B0D12]">
+                {inAnchor
+                  ? `${activePoint.volume.toFixed(4)} ${pairTicker}`
+                  : formatUsd(activePoint.volume)}
+              </strong>
+            </span>
+          )}
         </div>
       )}
 
-      {/* TradingView Lightweight Candlestick Canvas */}
-      <div className="relative w-full h-[320px] rounded-xl overflow-hidden border border-[#F0F1F4]">
-        <div ref={containerRef} className="w-full h-full" />
-        {swapLogs.length === 0 && (
-          <div className="absolute top-3 left-3 pointer-events-none">
-            <span className="px-2.5 py-1 rounded-full bg-white/95 border border-[#E6E7EC] text-[10px] font-medium text-[#6B7280] shadow-2xs">
-              Opening baseline · Live candles plot automatically on swaps
-            </span>
-          </div>
-        )}
+      {/* Chart Canvas Area */}
+      <div
+        className="relative w-full rounded-2xl overflow-hidden border border-[#ECEEF2] bg-white mt-1"
+        style={{ height: `${chartHeight}px` }}
+      >
+        {engine === "native" ? (
+          <>
+            <div ref={containerRef} className="w-full h-full" />
+            {swapLogs.length === 0 && (
+              <div className="absolute top-3 left-3 pointer-events-none">
+                <span className="px-2.5 py-1 rounded-full bg-white/95 border border-[#E6E7EC] text-[10px] font-medium text-[#6B7280] shadow-2xs">
+                  Opening baseline · Live candles plot automatically on swaps
+                </span>
+              </div>
+            )}
+          </>
+        ) : dexEmbedUrl ? (
+          <iframe
+            src={dexEmbedUrl}
+            title={`${symbol} TradingView Chart`}
+            className="w-full h-full border-0"
+            allow="clipboard-write"
+          />
+        ) : null}
       </div>
 
       {/* Footer Metrics */}
-      <div className="mt-3 pt-3 border-t border-[#F0F1F4] flex items-center justify-between text-xs text-[#6B7280]">
-        <span>
-          Volume: <strong className="text-[#0B0D12] font-mono">{formatUsd(volume24hUsd)}</strong>
-        </span>
-        <span>
-          On-Chain Swaps: <strong className="text-[#0B0D12] font-mono">{tradeCount}</strong>
-        </span>
+      <div className="mt-3 pt-3 border-t border-[#F0F1F4] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+        <div className="flex items-center gap-4">
+          <span>
+            Volume: <strong className="text-[#0B0D12] font-mono">{formatUsd(volume24hUsd)}</strong>
+          </span>
+          <span>
+            On-Chain Swaps: <strong className="text-[#0B0D12] font-mono">{tradeCount}</strong>
+          </span>
+        </div>
+
+        {poolAddress && (
+          <a
+            href={`https://dexscreener.com/ink/${poolAddress}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
+          >
+            DexScreener
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        )}
       </div>
     </section>
   );

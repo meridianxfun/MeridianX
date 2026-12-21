@@ -6,9 +6,13 @@ import { HomePage } from "./pages/HomePage";
 import { TokensPage } from "./pages/TokensPage";
 import { TokenDetailPage } from "./pages/TokenDetailPage";
 import { CreatePage } from "./pages/CreatePage";
+import { SwapPage } from "./pages/SwapPage";
 import { DeepXPage } from "./pages/DeepXPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { DocsPage } from "./pages/DocsPage";
+import { StakePage } from "./pages/StakePage";
+import { BurnPage } from "./pages/BurnPage";
+import { LeaderboardPage } from "./pages/LeaderboardPage";
 
 class ErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -57,7 +61,11 @@ export default function App() {
               <Route path="/tokens" element={<TokensPage />} />
               <Route path="/tokens/:address" element={<TokenDetailPage />} />
               <Route path="/create" element={<CreatePage />} />
+              <Route path="/swap" element={<SwapPage />} />
               <Route path="/deepx" element={<DeepXPage />} />
+              <Route path="/stake" element={<StakePage />} />
+              <Route path="/burn" element={<BurnPage />} />
+              <Route path="/leaderboard" element={<LeaderboardPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/docs" element={<DocsPage />} />
               <Route path="/docs/:slug" element={<DocsPage />} />

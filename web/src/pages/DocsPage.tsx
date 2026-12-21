@@ -151,7 +151,7 @@ const DOC_PAGES: DocPageDef[] = [
         <SectionHeading id="why-xstocks">Why xStocks &amp; Crypto pairs</SectionHeading>
         <p>
           Instead of isolating new coins in a single volatile base asset, MERIDIAN lets creators anchor liquidity to{" "}
-          <strong className="text-[#0B0D12]">46 official Ink Mainnet assets</strong> — 30 tokenized equity xStocks
+          <strong className="text-[#0B0D12]">30 DEX-liquid Ink Mainnet assets</strong> — 13 wrapped equity xStocks
           (including NVDAx, AAPLx, TSLAx, MSFTx, COINx, GOOGLx, AMZNx, wSPYx, wQQQx) and 16 liquid crypto assets
           (including native <strong className="text-[#0B0D12]">ETH</strong>, Circle{" "}
           <strong className="text-[#0B0D12]">USDC</strong>, USDT0, kBTC, weETH, and LINK).
@@ -271,7 +271,7 @@ const DOC_PAGES: DocPageDef[] = [
 
         <SectionHeading id="step-market">2. Anchor pair &amp; supply</SectionHeading>
         <p>
-          Pick any of the <strong className="text-[#0B0D12]">46 official Ink pairs</strong> across{" "}
+          Pick any of the <strong className="text-[#0B0D12]">30 verified Ink pairs</strong> across{" "}
           <strong className="text-[#0B0D12]">xStocks</strong> (30) and <strong className="text-[#0B0D12]">Crypto</strong>{" "}
           (16). Choose a supply preset (<code className="font-mono text-xs bg-[#F3F4F6] px-1.5 py-0.5 rounded">1B</code>,{" "}
           <code className="font-mono text-xs bg-[#F3F4F6] px-1.5 py-0.5 rounded">10B</code>,{" "}
@@ -503,7 +503,7 @@ const DOC_PAGES: DocPageDef[] = [
       <div className="space-y-5 text-sm sm:text-[15px] leading-relaxed text-[#374151]">
         <SectionHeading id="xstocks-list">xStocks &amp; ETFs (30)</SectionHeading>
         <p>
-          MERIDIAN supports 30 official tokenized equity and ETF contracts deployed on Ink Mainnet:
+          MERIDIAN supports 13 DEX-liquid wrapped tokenized equity and ETF contracts (`w*x`) on Ink Mainnet:
         </p>
         <div className="flex flex-wrap gap-1.5">
           {[
@@ -562,7 +562,7 @@ const DOC_PAGES: DocPageDef[] = [
           <ContractRow
             label="MeridianV3Factory (MERIDIAN)"
             addr={factoryAddr}
-            note="Uniswap V3 single-sided bonding-curve launcher (46 registered anchors · DexScreener-native)"
+            note="Uniswap V3 single-sided bonding-curve launcher (30 DEX-liquid anchors · DexScreener-native)"
             chainId={chainId}
             copied={copied}
             copy={copy}
@@ -651,6 +651,79 @@ const DOC_PAGES: DocPageDef[] = [
           MERIDIAN is permissionless — anyone can deploy a token with any name, symbol, or image. Always verify the
           token contract address, trade fee percentage, anchor pair, and on-chain volume on Ink Explorer before buying.
         </p>
+      </div>
+    ),
+  },
+  {
+    slug: "roadmap",
+    group: "Start",
+    title: "Roadmap & $MRDN",
+    subtitle: "MERIDIAN's protocol milestones on Ink Mainnet — including the upcoming $MRDN ecosystem token.",
+    toc: [
+      { id: "phase-1", label: "Phase 1 · Launchpad Live" },
+      { id: "phase-2-mrdn", label: "Phase 2 · $MRDN Token" },
+      { id: "phase-3", label: "Phase 3 · Scale & Vaults" },
+    ],
+    render: () => (
+      <div className="space-y-5 text-sm sm:text-[15px] leading-relaxed text-[#374151]">
+        <Callout title="Protocol Token · $MRDN">
+          <strong className="text-[#0B0D12]">$MRDN</strong> is the planned native ecosystem token for MERIDIAN on Ink
+          Mainnet — designed to align creators, traders, and liquidity participants as protocol volume scales.
+        </Callout>
+
+        <SectionHeading id="phase-1">Phase 1 · Launchpad &amp; Core Protocol (Live)</SectionHeading>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong className="text-[#0B0D12]">Permissionless V3 Launch Studio</strong>: 1-transaction token launches
+            with $0 upfront LP, ~$4,000 opening market cap, locked LP NFTs, and instant DexScreener indexing.
+          </li>
+          <li>
+            <strong className="text-[#0B0D12]">30 Verified Ink Pairs</strong>: 13 DEX-liquid wrapped xStocks (wNVDAx,
+            wTSLAx, wAAPLx, wSPYx, wQQQx, wMSTRx, and more) + 17 crypto anchors (ETH, USDC, QUOTRON).
+          </li>
+          <li>
+            <strong className="text-[#0B0D12]">Unified Swap &amp; Live Activity</strong>: Best-route Uniswap V3 &amp;
+            V4 swap interface, real-time on-chain buy/sell feed, MeridianX leveraged vaults, and Privy onboarding.
+          </li>
+        </ul>
+
+        <SectionHeading id="phase-2-mrdn">Phase 2 · $MRDN Token &amp; Protocol Alignment (Next)</SectionHeading>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong className="text-[#0B0D12]">$MRDN Launch on Ink Mainnet</strong>: Official deployment of{" "}
+            <code className="font-mono text-xs bg-[#F3F4F6] px-1.5 py-0.5 rounded font-semibold text-[#0B0D12]">$MRDN</code>{" "}
+            as the flagship MERIDIAN ecosystem token.
+          </li>
+          <li>
+            <strong className="text-[#0B0D12]">Fee Alignment &amp; Buyback Mechanics</strong>: Protocol treasury fee
+            flows from launches and vaults aligned with long-term <strong className="text-[#0B0D12]">$MRDN</strong>{" "}
+            ecosystem growth.
+          </li>
+          <li>
+            <strong className="text-[#0B0D12]">Creator &amp; Trader Incentives</strong>: Rewards and fee-tier perks for
+            active token deployers, high-volume pools, and early Ink Mainnet users.
+          </li>
+          <li>
+            <strong className="text-[#0B0D12]">Pair Listing Governance</strong>: Community signaling via{" "}
+            <strong className="text-[#0B0D12]">$MRDN</strong> for adding newly liquid xStocks and Ink-native anchors.
+          </li>
+        </ul>
+
+        <SectionHeading id="phase-3">Phase 3 · Ecosystem Expansion (Upcoming)</SectionHeading>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong className="text-[#0B0D12]">Expanded MeridianX Vaults</strong>: Additional 2×–5× leveraged xStock
+            strategies and automated rebalancing vaults.
+          </li>
+          <li>
+            <strong className="text-[#0B0D12]">Creator Analytics &amp; Verified Profiles</strong>: Deep pool
+            telemetry, fee claim leaderboards, and verified creator badges.
+          </li>
+          <li>
+            <strong className="text-[#0B0D12]">Public API &amp; SDK</strong>: Open endpoints for bots, terminals, and
+            aggregators building on top of MERIDIAN launches.
+          </li>
+        </ul>
       </div>
     ),
   },

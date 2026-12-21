@@ -40,10 +40,12 @@ export const UNISWAP_V3_POOL_ABI = parseAbi([
 
 export const UNISWAP_V3_QUOTER_ABI = parseAbi([
   "function quoteExactInputSingle((address tokenIn, address tokenOut, uint256 amountIn, uint24 fee, uint160 sqrtPriceLimitX96) params) returns (uint256 amountOut, uint160 sqrtPriceX96After, uint32 initializedTicksCrossed, uint256 gasEstimate)",
+  "function quoteExactInput(bytes path, uint256 amountIn) returns (uint256 amountOut, uint160[] sqrtPriceX96AfterList, uint32[] initializedTicksCrossedList, uint256 gasEstimate)",
 ]);
 
 export const UNISWAP_V3_ROUTER_ABI = parseAbi([
   "function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params) payable returns (uint256 amountOut)",
+  "function exactInput((bytes path, address recipient, uint256 amountIn, uint256 amountOutMinimum) params) payable returns (uint256 amountOut)",
 ]);
 
 export const DEEP_POOL_ABI = parseAbi([
@@ -109,4 +111,42 @@ export const DEEPX_VAULT_ABI = parseAbi([
   "event Minted(address indexed user, uint256 anchorIn, uint256 sharesOut, uint256 navPerShareE18)",
   "event Redeemed(address indexed user, uint256 sharesIn, uint256 anchorOut, uint256 navPerShareE18)",
   "event Rebalanced(uint256 oldPriceUsd8, uint256 newPriceUsd8, uint256 oldNavE18, uint256 newNavE18)",
+]);
+
+export const MERIDIAN_STAKING_ABI = parseAbi([
+  "function owner() view returns (address)",
+  "function stakingToken() view returns (address)",
+  "function rewardToken() view returns (address)",
+  "function totalStaked() view returns (uint256)",
+  "function stakerCount() view returns (uint256)",
+  "function totalRewardsDistributed() view returns (uint256)",
+  "function undistributedRewards() view returns (uint256)",
+  "function rewardRate() view returns (uint256)",
+  "function periodFinish() view returns (uint256)",
+  "function totalMrdnRewardsDistributed() view returns (uint256)",
+  "function undistributedMrdnRewards() view returns (uint256)",
+  "function mrdnRewardRate() view returns (uint256)",
+  "function mrdnPeriodFinish() view returns (uint256)",
+  "function stakedBalance(address user) view returns (uint256)",
+  "function pendingRewards(address user) view returns (uint256)",
+  "function pendingMrdnRewards(address user) view returns (uint256)",
+  "function stake(uint256 amount)",
+  "function unstake(uint256 amount)",
+  "function claim() returns (uint256, uint256)",
+  "function exit()",
+  "function distributeRewards(uint256 amount)",
+  "function fundRewardStream(uint256 amount, uint256 duration)",
+  "function withdrawUndistributedRewards(address to, uint256 amount)",
+  "function distributeMrdnRewards(uint256 amount)",
+  "function fundMrdnRewardStream(uint256 amount, uint256 duration)",
+  "function withdrawUndistributedMrdnRewards(address to, uint256 amount)",
+  "event Staked(address indexed user, uint256 amount)",
+  "event Unstaked(address indexed user, uint256 amount)",
+  "event RewardsClaimed(address indexed user, uint256 wethAmount, uint256 mrdnAmount)",
+  "event RewardsDistributed(address indexed caller, uint256 amount)",
+  "event RewardStreamFunded(address indexed caller, uint256 amount, uint256 duration, uint256 rewardRate)",
+  "event UndistributedWithdrawn(address indexed to, uint256 amount)",
+  "event MrdnRewardsDistributed(address indexed caller, uint256 amount)",
+  "event MrdnRewardStreamFunded(address indexed caller, uint256 amount, uint256 duration, uint256 rewardRate)",
+  "event UndistributedMrdnWithdrawn(address indexed to, uint256 amount)",
 ]);

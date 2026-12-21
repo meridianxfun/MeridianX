@@ -6,3 +6,28 @@
 
 /logos/*
   Cache-Control: public, max-age=86400
+
+/meridian-soon.mp4
+  Content-Type: video/mp4
+  Content-Disposition: attachment; filename="meridian-soon.mp4"
+  Cache-Control: public, max-age=86400
+
+/meridian-launch.mp4
+  Content-Type: video/mp4
+  Content-Disposition: attachment; filename="meridian-launch.mp4"
+  Cache-Control: public, max-age=86400
+
+/meridian-live.mp4
+  Content-Type: video/mp4
+  Content-Disposition: attachment; filename="meridian-live.mp4"
+  Cache-Control: public, max-age=86400
+
+/meridian-cover-sky.png
+  Content-Type: image/png
+  Content-Disposition: attachment; filename="meridian-cover-sky.png"
+  Cache-Control: public, max-age=86400
+
+/meridian-cover-obsidian.png
+  Content-Type: image/png
+  Content-Disposition: attachment; filename="meridian-cover-obsidian.png"
+  Cache-Control: public, max-age=86400

@@ -8,6 +8,19 @@ import {
   DEEPX_VAULT_ABI,
 } from "../config/abis";
 
+const DEAD_ADDRESS = "0x000000000000000000000000000000000000dEaD" as const;
+const BALANCE_OF_ABI = [
+  {
+    type: "function",
+    name: "balanceOf",
+    stateMutability: "view",
+    inputs: [{ name: "account", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+] as const;
+import { getStockMeta, getAnchorDecimals } from "../config/stocks";
+import { useWallet } from "../context/WalletContext";
+
 export function sqrtPriceX96ToAnchorPrice(
   sqrtPriceX96: bigint,
   tokenAddr: string,
@@ -22,8 +35,6 @@ export function sqrtPriceX96ToAnchorPrice(
   const decScale = 10 ** (18 - anchorDecimals);
   return tokenIs0 ? price1Per0Raw * decScale : (1 / price1Per0Raw) * decScale;
 }
-import { getStockMeta, getAnchorDecimals } from "../config/stocks";
-import { useWallet } from "../context/WalletContext";
 
 export interface AnchorMarketItem {
   address: Address;
@@ -53,6 +64,7 @@ export interface TokenItem {
   feeMode: number;
   antiSnipe: boolean;
   spotPriceAnchor: number;
+  anchorPriceUsd: number;
   priceUsd: number;
   fdvUsd: number;
   volume24hUsd: number;
@@ -89,6 +101,52 @@ const HIDDEN_TOKENS = new Set<string>([
   "0x9eeacafa177bee42be90d6e6c30647c6ac7f06ab",
 ]);
 
+// HD image upgrades for the 2 tokens launched before the 512x512 CDN uploader
+const LEGACY_HD_IMAGES: Record<string, string> = {
+  "0xa90e526ca66200578d599d9e2682bb88f7bb2ed8": "https://meridianx.fun/api/img/e8352e3c464c6658",
+  "0xf0c33d80e7265cfcc58c6af2c71436060bbffc1d": "https://meridianx.fun/api/img/e8352e3c464c6658",
+};
+
+interface CachedData {
+  anchors: AnchorMarketItem[];
+  tokens: TokenItem[];
+  vaults: VaultItem[];
+  updatedAt: number;
+}
+
+const CACHE_TTL_MS = 20_000;
+const STORAGE_PREFIX = "meridian_launchpad_cache_v6_";
+const memCache = new Map<number, CachedData>();
+const inflightByChain = new Map<number, Promise<void>>();
+const listeners = new Set<() => void>();
+
+function notifyListeners() {
+  for (const fn of listeners) fn();
+}
+
+function readInitialCache(chainId: number): CachedData | null {
+  const mem = memCache.get(chainId);
+  if (mem) return mem;
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFIX + chainId);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedData;
+    if (Array.isArray(parsed?.tokens) && Array.isArray(parsed?.vaults)) {
+      memCache.set(chainId, parsed);
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function writeCache(chainId: number, data: CachedData) {
+  memCache.set(chainId, data);
+  try {
+    localStorage.setItem(STORAGE_PREFIX + chainId, JSON.stringify(data));
+  } catch {}
+  notifyListeners();
+}
+
 export function useDeployment() {
   const { selectedChainId } = useWallet();
   const dep = deployments[String(selectedChainId)] ?? null;
@@ -98,6 +156,7 @@ export function useDeployment() {
       treasury: Address;
       deepFactory: Address;
       deepXVaultFactory: Address;
+      meridianStaking?: Address;
       factoryVersion?: string;
       uniswapV3?: {
         factory: Address;
@@ -128,218 +187,302 @@ export function useLaunchpadData() {
   const { publicClient, selectedChainId } = useWallet();
   const { deployment, isDeployed } = useDeployment();
 
-  const [anchors, setAnchors] = useState<AnchorMarketItem[]>(() =>
-    deployment ? Object.values(deployment.anchors) : []
-  );
-  const [tokens, setTokens] = useState<TokenItem[]>([]);
-  const [vaults, setVaults] = useState<VaultItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setTick] = useState(0);
+  const cached = readInitialCache(selectedChainId);
 
-  const refresh = useCallback(async () => {
-    if (!isDeployed || !deployment) {
-      setAnchors([]);
-      setTokens([]);
-      setVaults([]);
-      setLoading(false);
-      return;
-    }
+  const [loading, setLoading] = useState(!cached);
 
-    setLoading(true);
-    try {
-      const anchorEntries = Object.values(deployment.anchors);
+  useEffect(() => {
+    const cb = () => setTick((t) => t + 1);
+    listeners.add(cb);
+    return () => {
+      listeners.delete(cb);
+    };
+  }, []);
 
-      // Fetch live USD prices for Ink anchors via DexScreener API (best-effort with static fallback)
-      const livePriceByAddr = new Map<string, number>();
-      try {
-        const addrs = anchorEntries.map((a) => a.address);
-        const chunks: string[][] = [];
-        for (let i = 0; i < addrs.length; i += 28) chunks.push(addrs.slice(i, i + 28));
-        const resList = await Promise.all(
-          chunks.map((c) =>
-            fetch(`https://api.dexscreener.com/tokens/v1/ink/${c.join(",")}`)
-              .then((r) => (r.ok ? r.json() : []))
-              .catch(() => [])
-          )
-        );
-        const bestLiqByAddr = new Map<string, number>();
-        for (const list of resList) {
-          if (!Array.isArray(list)) continue;
-          for (const p of list) {
-            const addr = String(p?.baseToken?.address || "").toLowerCase();
-            const usd = Number(p?.priceUsd || 0);
-            const liq = Number(p?.liquidity?.usd || 0);
-            if (addr && usd > 0 && liq >= (bestLiqByAddr.get(addr) ?? 0)) {
-              bestLiqByAddr.set(addr, liq);
-              livePriceByAddr.set(addr, usd);
+  const fetchFresh = useCallback(
+    async (force = false) => {
+      if (!isDeployed || !deployment) {
+        setLoading(false);
+        return;
+      }
+
+      const existing = memCache.get(selectedChainId);
+      if (!force && existing && Date.now() - existing.updatedAt < CACHE_TTL_MS) {
+        setLoading(false);
+        return;
+      }
+
+      const running = inflightByChain.get(selectedChainId);
+      if (running && !force) {
+        await running;
+        setLoading(false);
+        return;
+      }
+
+      if (!existing) setLoading(true);
+
+      const job = (async () => {
+        try {
+          const anchorEntries = Object.values(deployment.anchors);
+          const addrs = anchorEntries.map((a) => a.address);
+          const anchorChunks: string[][] = [];
+          for (let i = 0; i < addrs.length; i += 28) anchorChunks.push(addrs.slice(i, i + 28));
+
+          // Batch 1: Run DexScreener anchor prices + on-chain getAllTokens + getAllVaults ALL in parallel
+          const [anchorDexLists, rawTokens, rawVaults] = await Promise.all([
+            Promise.all(
+              anchorChunks.map((c) =>
+                fetch(`https://api.dexscreener.com/tokens/v1/ink/${c.join(",")}`)
+                  .then((r) => (r.ok ? r.json() : []))
+                  .catch(() => [])
+              )
+            ),
+            publicClient.readContract({
+              address: deployment.deepFactory,
+              abi: DEEP_FACTORY_ABI,
+              functionName: "getAllTokens",
+            }),
+            publicClient.readContract({
+              address: deployment.deepXVaultFactory,
+              abi: DEEPX_VAULT_FACTORY_ABI,
+              functionName: "getAllVaults",
+            }),
+          ]);
+
+          const livePriceByAddr = new Map<string, number>();
+          const bestLiqByAddr = new Map<string, number>();
+          for (const list of anchorDexLists) {
+            if (!Array.isArray(list)) continue;
+            for (const p of list) {
+              const liq = Number(p?.liquidity?.usd || 0);
+              if (liq < 1000) continue; // Ignore tiny junk pools (e.g. $22 WETH/ETH)
+              const baseAddr = String(p?.baseToken?.address || "").toLowerCase();
+              const baseUsd = Number(p?.priceUsd || 0);
+              if (baseAddr && baseUsd > 0 && liq >= (bestLiqByAddr.get(baseAddr) ?? 0)) {
+                bestLiqByAddr.set(baseAddr, liq);
+                livePriceByAddr.set(baseAddr, baseUsd);
+              }
+              const quoteAddr = String(p?.quoteToken?.address || "").toLowerCase();
+              const priceNative = Number(p?.priceNative || 0);
+              if (quoteAddr && baseUsd > 0 && priceNative > 0 && liq >= (bestLiqByAddr.get(quoteAddr) ?? 0)) {
+                const quoteUsd = baseUsd / priceNative;
+                if (Number.isFinite(quoteUsd) && quoteUsd > 0) {
+                  bestLiqByAddr.set(quoteAddr, liq);
+                  livePriceByAddr.set(quoteAddr, quoteUsd);
+                }
+              }
             }
           }
-        }
-      } catch {}
 
-      const hydratedAnchors = anchorEntries.map((a) => {
-        const liveUsd = livePriceByAddr.get(a.address.toLowerCase());
-        return liveUsd && liveUsd > 0 ? { ...a, priceUsd: liveUsd } : a;
-      });
-      setAnchors(hydratedAnchors);
+          const hydratedAnchors = anchorEntries.map((a) => {
+            const liveUsd = livePriceByAddr.get(a.address.toLowerCase());
+            return liveUsd && liveUsd > 0 ? { ...a, priceUsd: liveUsd } : a;
+          });
+          const anchorByAddr = new Map(hydratedAnchors.map((a) => [a.address.toLowerCase(), a]));
 
-      const anchorByAddr = new Map(hydratedAnchors.map((a) => [a.address.toLowerCase(), a]));
-
-      const [rawTokens, rawVaults] = await Promise.all([
-        publicClient.readContract({
-          address: deployment.deepFactory,
-          abi: DEEP_FACTORY_ABI,
-          functionName: "getAllTokens",
-        }),
-        publicClient.readContract({
-          address: deployment.deepXVaultFactory,
-          abi: DEEPX_VAULT_FACTORY_ABI,
-          functionName: "getAllVaults",
-        }),
-      ]);
-
-      const visibleRawTokens = rawTokens.filter(
-        (t) => !HIDDEN_TOKENS.has(t.token.toLowerCase())
-      );
-
-      // Fetch live 24h volume & trade counts for launched Uniswap V3 pools from DexScreener API
-      const dexStatsByPool = new Map<string, { volume24hUsd: number; tradeCount: number; fdvUsd?: number }>();
-      if (visibleRawTokens.length > 0) {
-        try {
-          const poolAddrs = visibleRawTokens.map((t) => t.pool);
-          const chunks: string[][] = [];
-          for (let i = 0; i < poolAddrs.length; i += 28) chunks.push(poolAddrs.slice(i, i + 28));
-          const resList = await Promise.all(
-            chunks.map((c) =>
-              fetch(`https://api.dexscreener.com/latest/dex/pairs/ink/${c.join(",")}`)
-                .then((r) => (r.ok ? r.json() : null))
-                .catch(() => null)
-            )
+          const visibleRawTokens = rawTokens.filter(
+            (t) => !HIDDEN_TOKENS.has(t.token.toLowerCase())
           );
-          for (const json of resList) {
+
+          // Batch 2: Run DexScreener pool stats + ONE Multicall3 RPC batch for ALL tokens & vaults in parallel
+          const poolChunks: string[][] = [];
+          const poolAddrs = visibleRawTokens.map((t) => t.pool);
+          for (let i = 0; i < poolAddrs.length; i += 28) poolChunks.push(poolAddrs.slice(i, i + 28));
+
+          const multicallContracts = [
+            ...visibleRawTokens.flatMap((t) => [
+              { address: t.pool, abi: UNISWAP_V3_POOL_ABI, functionName: "slot0" as const },
+              {
+                address: deployment.deepFactory,
+                abi: DEEP_FACTORY_ABI,
+                functionName: "tokenAnchorFeesClaimed" as const,
+                args: [t.token] as const,
+              },
+              {
+                address: deployment.deepFactory,
+                abi: DEEP_FACTORY_ABI,
+                functionName: "tokenBurnedFromFees" as const,
+                args: [t.token] as const,
+              },
+              {
+                address: t.token,
+                abi: BALANCE_OF_ABI,
+                functionName: "balanceOf" as const,
+                args: [DEAD_ADDRESS] as const,
+              },
+            ]),
+            ...rawVaults.flatMap((v) => [
+              { address: v.vault, abi: DEEPX_VAULT_ABI, functionName: "navPerShareE18" as const },
+              { address: v.vault, abi: DEEPX_VAULT_ABI, functionName: "vaultBalanceAnchor" as const },
+            ]),
+          ];
+
+          const [poolDexLists, mcResults] = await Promise.all([
+            poolChunks.length > 0
+              ? Promise.all(
+                  poolChunks.map((c) =>
+                    fetch(`https://api.dexscreener.com/latest/dex/pairs/ink/${c.join(",")}`)
+                      .then((r) => (r.ok ? r.json() : null))
+                      .catch(() => null)
+                  )
+                )
+              : Promise.resolve([]),
+            multicallContracts.length > 0
+              ? publicClient.multicall({
+                  contracts: multicallContracts as any,
+                  multicallAddress: "0xcA11bde05977b3631167028862bE2a173976CA11",
+                  allowFailure: true,
+                })
+              : Promise.resolve([]),
+          ]);
+
+          const tokenRpcResults = visibleRawTokens.map((t, idx) => {
+            const base = idx * 4;
+            const slot0Res = mcResults[base];
+            const claimedRes = mcResults[base + 1];
+            const burnedRes = mcResults[base + 2];
+            const deadRes = mcResults[base + 3];
+            const slot0 = (
+              slot0Res?.status === "success" ? slot0Res.result : [0n, 0, 0, 0, 0, 0, false]
+            ) as readonly [bigint, number, number, number, number, number, boolean];
+            const claimedAnchor = (claimedRes?.status === "success" ? claimedRes.result : 0n) as bigint;
+            const feeBurned = (burnedRes?.status === "success" ? burnedRes.result : 0n) as bigint;
+            const deadBal = (deadRes?.status === "success" ? deadRes.result : 0n) as bigint;
+            const burned = deadBal > feeBurned ? deadBal : feeBurned;
+            return { t, slot0, claimedAnchor, burned };
+          });
+
+          const vaultOffset = visibleRawTokens.length * 4;
+          const enrichedVaults = rawVaults.map((v, idx) => {
+            const anchorInfo = anchorByAddr.get(v.anchorToken.toLowerCase());
+            const anchorSymbol = anchorInfo?.symbol ?? v.underlyingSymbol ?? "NVDA";
+            const anchorPriceUsd = anchorInfo?.priceUsd ?? getStockMeta(anchorSymbol).priceUsd;
+
+            const navRes = mcResults[vaultOffset + idx * 2];
+            const tvlRes = mcResults[vaultOffset + idx * 2 + 1];
+            const navE18 = (navRes?.status === "success" ? navRes.result : 10n ** 18n) as bigint;
+            const tvlAnchorWei = (tvlRes?.status === "success" ? tvlRes.result : 0n) as bigint;
+
+            const navAnchor = Number(formatEther(navE18));
+            const tvlAnchor = Number(formatEther(tvlAnchorWei));
+            const capAnchor = Number(formatEther(v.tvlCapAnchor));
+
+            return {
+              address: v.vault,
+              anchorToken: v.anchorToken,
+              anchorSymbol,
+              name: v.name,
+              symbol: v.symbol,
+              underlyingSymbol: v.underlyingSymbol,
+              leverage: Number(v.leverage),
+              navAnchor,
+              navUsd: navAnchor * anchorPriceUsd,
+              tvlAnchor,
+              tvlUsd: tvlAnchor * anchorPriceUsd,
+              capAnchor,
+              capUsd: capAnchor * anchorPriceUsd,
+              capPct: capAnchor > 0 ? Math.min(100, Math.round((tvlAnchor / capAnchor) * 100)) : 0,
+              isLive: true,
+            };
+          });
+
+          const dexStatsByPool = new Map<
+            string,
+            { volume24hUsd: number; tradeCount: number; priceUsd: number; fdvUsd: number }
+          >();
+          for (const json of poolDexLists) {
             for (const p of json?.pairs || []) {
               const poolKey = String(p?.pairAddress || "").toLowerCase();
               if (!poolKey) continue;
-              const vol24 = Number(p?.volume?.h24 || 0);
-              const buys = Number(p?.txns?.h24?.buys || 0);
-              const sells = Number(p?.txns?.h24?.sells || 0);
               dexStatsByPool.set(poolKey, {
-                volume24hUsd: vol24,
-                tradeCount: buys + sells,
-                fdvUsd: Number(p?.fdv || 0) || undefined,
+                volume24hUsd: Number(p?.volume?.h24 || 0),
+                tradeCount: Number(p?.txns?.h24?.buys || 0) + Number(p?.txns?.h24?.sells || 0),
+                priceUsd: Number(p?.priceUsd || 0),
+                fdvUsd: Number(p?.marketCap || p?.fdv || 0),
               });
             }
           }
-        } catch {}
-      }
 
-      const enrichedTokens: TokenItem[] = await Promise.all(
-        visibleRawTokens.map(async (t) => {
-          const anchorInfo = anchorByAddr.get(t.anchorToken.toLowerCase());
-          const anchorSymbol = anchorInfo?.symbol ?? "NVDA";
-          const anchorPriceUsd = anchorInfo?.priceUsd ?? getStockMeta(anchorSymbol).priceUsd;
+          const enrichedTokens: TokenItem[] = tokenRpcResults.map(({ t, slot0, claimedAnchor, burned }) => {
+            const anchorInfo = anchorByAddr.get(t.anchorToken.toLowerCase());
+            const anchorSymbol = anchorInfo?.symbol ?? "NVDA";
+            const baseAnchorPriceUsd = anchorInfo?.priceUsd ?? getStockMeta(anchorSymbol).priceUsd;
+            const anchorDecimals = anchorInfo?.decimals ?? getAnchorDecimals(anchorSymbol);
+            const totalSupply = Number(formatEther(t.totalSupply)) || 1_000_000_000;
+            const spotPriceAnchor = sqrtPriceX96ToAnchorPrice(slot0[0], t.token, t.anchorToken, anchorDecimals);
+            const dexStats = dexStatsByPool.get(t.pool.toLowerCase());
 
-          const [slot0, claimedAnchor, burned] = await Promise.all([
-            publicClient.readContract({ address: t.pool, abi: UNISWAP_V3_POOL_ABI, functionName: "slot0" }),
-            publicClient.readContract({
-              address: deployment.deepFactory,
-              abi: DEEP_FACTORY_ABI,
-              functionName: "tokenAnchorFeesClaimed",
-              args: [t.token],
-            }),
-            publicClient.readContract({
-              address: deployment.deepFactory,
-              abi: DEEP_FACTORY_ABI,
-              functionName: "tokenBurnedFromFees",
-              args: [t.token],
-            }),
-          ]);
+            // Sync exact price & MCAP with DexScreener when indexed; fallback to live on-chain spot * live anchor USD
+            const priceUsd =
+              dexStats && dexStats.priceUsd > 0 ? dexStats.priceUsd : spotPriceAnchor * baseAnchorPriceUsd;
+            const fdvUsd =
+              dexStats && dexStats.fdvUsd > 0 ? dexStats.fdvUsd : priceUsd * totalSupply;
+            const anchorPriceUsd =
+              dexStats && dexStats.priceUsd > 0 && spotPriceAnchor > 0
+                ? dexStats.priceUsd / spotPriceAnchor
+                : baseAnchorPriceUsd;
 
-          const anchorDecimals = anchorInfo?.decimals ?? getAnchorDecimals(anchorSymbol);
-          const totalSupply = Number(formatEther(t.totalSupply)) || 1_000_000_000;
-          const spotPriceAnchor = sqrtPriceX96ToAnchorPrice(slot0[0], t.token, t.anchorToken, anchorDecimals);
-          const priceUsd = spotPriceAnchor * anchorPriceUsd;
-          const fdvUsd = priceUsd * totalSupply;
-          const dexStats = dexStatsByPool.get(t.pool.toLowerCase());
+            return {
+              address: t.token,
+              pool: t.pool,
+              anchorToken: t.anchorToken,
+              anchorSymbol,
+              creator: t.creator,
+              name: t.name,
+              symbol: t.symbol,
+              imageURI: LEGACY_HD_IMAGES[t.token.toLowerCase()] ?? t.imageURI,
+              description: t.description,
+              socials: t.socials,
+              createdAt: Number(t.createdAt),
+              totalSupply,
+              tradeFeeBps: Number(t.tradeFeeBps) || 100,
+              feeMode: Number(t.feeMode),
+              antiSnipe: Boolean(t.antiSnipe),
+              spotPriceAnchor,
+              anchorPriceUsd,
+              priceUsd,
+              fdvUsd,
+              volume24hUsd: dexStats?.volume24hUsd ?? 0,
+              totalTokensBurned: Number(formatEther(burned)),
+              claimedFeesUsd: Number(formatUnits(claimedAnchor, anchorDecimals)) * anchorPriceUsd,
+              unclaimedFeesUsd: 0,
+              unclaimedBurnTokens: 0,
+              tradeCount: dexStats?.tradeCount ?? 0,
+              isLive: true,
+            };
+          });
 
-          return {
-            address: t.token,
-            pool: t.pool,
-            anchorToken: t.anchorToken,
-            anchorSymbol,
-            creator: t.creator,
-            name: t.name,
-            symbol: t.symbol,
-            imageURI: t.imageURI,
-            description: t.description,
-            socials: t.socials,
-            createdAt: Number(t.createdAt),
-            totalSupply,
-            tradeFeeBps: Number(t.tradeFeeBps) || 100,
-            feeMode: Number(t.feeMode),
-            antiSnipe: Boolean(t.antiSnipe),
-            spotPriceAnchor,
-            priceUsd,
-            fdvUsd,
-            volume24hUsd: dexStats?.volume24hUsd ?? 0,
-            totalTokensBurned: Number(formatEther(burned)),
-            claimedFeesUsd: Number(formatUnits(claimedAnchor, anchorDecimals)) * anchorPriceUsd,
-            unclaimedFeesUsd: 0,
-            unclaimedBurnTokens: 0,
-            tradeCount: dexStats?.tradeCount ?? 0,
-            isLive: true,
-          };
-        })
-      );
+          writeCache(selectedChainId, {
+            anchors: hydratedAnchors,
+            tokens: enrichedTokens,
+            vaults: enrichedVaults,
+            updatedAt: Date.now(),
+          });
+        } catch (err) {
+          console.error("Failed to fetch on-chain data:", err);
+        } finally {
+          inflightByChain.delete(selectedChainId);
+          setLoading(false);
+        }
+      })();
 
-      const enrichedVaults: VaultItem[] = await Promise.all(
-        rawVaults.map(async (v) => {
-          const anchorInfo = anchorByAddr.get(v.anchorToken.toLowerCase());
-          const anchorSymbol = anchorInfo?.symbol ?? "NVDA";
-          const anchorPriceUsd = anchorInfo?.priceUsd ?? getStockMeta(anchorSymbol).priceUsd;
-
-          const [navE18, tvlAnchorWei] = await Promise.all([
-            publicClient.readContract({ address: v.vault, abi: DEEPX_VAULT_ABI, functionName: "navPerShareE18" }),
-            publicClient.readContract({ address: v.vault, abi: DEEPX_VAULT_ABI, functionName: "vaultBalanceAnchor" }),
-          ]);
-
-          const navAnchor = Number(formatEther(navE18));
-          const tvlAnchor = Number(formatEther(tvlAnchorWei));
-          const capAnchor = Number(formatEther(v.tvlCapAnchor));
-          const tvlUsd = tvlAnchor * anchorPriceUsd;
-          const capUsd = capAnchor * anchorPriceUsd;
-
-          return {
-            address: v.vault,
-            anchorToken: v.anchorToken,
-            anchorSymbol,
-            name: v.name,
-            symbol: v.symbol,
-            underlyingSymbol: v.underlyingSymbol,
-            leverage: Number(v.leverage),
-            navAnchor,
-            navUsd: navAnchor * anchorPriceUsd,
-            tvlAnchor,
-            tvlUsd,
-            capAnchor,
-            capUsd,
-            capPct: capAnchor > 0 ? Math.min(100, Math.round((tvlAnchor / capAnchor) * 100)) : 0,
-            isLive: true,
-          };
-        })
-      );
-
-      setTokens(enrichedTokens);
-      setVaults(enrichedVaults);
-    } catch (err) {
-      console.error("Failed to fetch on-chain data:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [isDeployed, deployment, publicClient, selectedChainId]);
+      inflightByChain.set(selectedChainId, job);
+      await job;
+    },
+    [isDeployed, deployment, publicClient, selectedChainId]
+  );
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    void fetchFresh(false);
+  }, [fetchFresh]);
 
-  return { anchors, tokens, vaults, loading, isDeployed, refresh };
+  const refresh = useCallback(() => fetchFresh(true), [fetchFresh]);
+
+  const current = memCache.get(selectedChainId);
+  const anchors = current?.anchors ?? (deployment ? Object.values(deployment.anchors) : []);
+  const tokens = current?.tokens ?? [];
+  const vaults = current?.vaults ?? [];
+
+  return { anchors, tokens, vaults, loading: loading && !current, isDeployed, refresh };
 }

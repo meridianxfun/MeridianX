@@ -15,7 +15,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { STOCK_META, getPairTicker } from "../config/stocks";
-import { StockBadge, TokenAvatar, formatUsd } from "./Brand";
+import { StockBadge, TokenAvatar, OfficialTokenBadge, isOfficialToken, formatUsd } from "./Brand";
 import type { TokenItem, AnchorMarketItem } from "../hooks/useLaunchpadData";
 
 export type SortMode = "mcap" | "new" | "volume";
@@ -308,14 +308,18 @@ export function TokenExplorer({
                     <span className="absolute bottom-2 right-2 p-0.5 rounded-full bg-white/95 shadow-sm ring-1 ring-black/5">
                       <StockBadge symbol={t.anchorSymbol} size="xs" />
                     </span>
+                    {isOfficialToken(t.address) && (
+                      <OfficialTokenBadge className="absolute top-2 left-2" />
+                    )}
                   </div>
 
                   <div className="space-y-0.5">
-                    <div className="flex items-baseline gap-2 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <span className="font-serif italic text-xl leading-none text-[#8A909E] shrink-0">
                         {idx + 1}
                       </span>
                       <span className="text-sm font-bold text-[#0B0D12] truncate">${t.symbol}</span>
+                      {isOfficialToken(t.address) && <OfficialTokenBadge compact />}
                       <span className="text-[11px] font-mono text-[#6B7280] shrink-0">
                         /{getPairTicker(t.anchorSymbol)}
                       </span>
@@ -600,7 +604,7 @@ export function TokenExplorer({
                   type="text"
                   value={pairSearch}
                   onChange={(e) => setPairSearch(e.target.value)}
-                  placeholder="Search 47 Ink pairs..."
+                  placeholder="Search Ink pairs..."
                   className="w-full h-8 pl-8 pr-3 rounded-lg bg-[#F8F9FA] border border-[#E6E7EC] text-xs text-[#0B0D12] placeholder:text-[#8A909E] focus:outline-none focus:border-[#0B0D12]"
                 />
               </div>
@@ -729,13 +733,17 @@ export function TokenExplorer({
                   <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-[10px] font-mono font-semibold text-[#525866] border border-black/5">
                     {formatAge(t.createdAt)}
                   </span>
+                  {isOfficialToken(t.address) && (
+                    <OfficialTokenBadge className="absolute top-2 right-2" />
+                  )}
                 </div>
 
                 <div className="px-0.5 pb-0.5 space-y-2">
                   <div className="flex items-start justify-between gap-1.5">
                     <div className="min-w-0">
-                      <div className="text-sm sm:text-base font-bold text-[#0B0D12] truncate">
-                        ${t.symbol}
+                      <div className="flex items-center gap-1 text-sm sm:text-base font-bold text-[#0B0D12] truncate">
+                        <span className="truncate">${t.symbol}</span>
+                        {isOfficialToken(t.address) && <OfficialTokenBadge compact />}
                       </div>
                       <div className="text-[11px] text-[#6B7280] truncate">
                         {t.name} · {getPairTicker(t.anchorSymbol)}
@@ -827,7 +835,10 @@ export function TokenExplorer({
                         <div className="flex items-center gap-3 min-w-0">
                           <TokenAvatar symbol={t.symbol} imageURI={t.imageURI} size="sm" />
                           <div className="min-w-0">
-                            <div className="font-bold text-[#0B0D12] truncate">${t.symbol}</div>
+                            <div className="flex items-center gap-1.5 font-bold text-[#0B0D12] truncate">
+                              <span className="truncate">${t.symbol}</span>
+                              {isOfficialToken(t.address) && <OfficialTokenBadge />}
+                            </div>
                             <div className="text-[11px] text-[#6B7280] truncate max-w-[140px] sm:max-w-[200px]">
                               {t.name}
                             </div>
